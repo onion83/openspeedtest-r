@@ -3,14 +3,21 @@ name = "openspeedtest-r"
 version = "0.2.0"
 edition = "2024"
 
+[profile.release]
+lto = "fat"              # 链接时优化
+codegen-units = 1        # 单编译单元
+opt-level = 3            # 最高优化
+strip = true             # 移除调试符号
+panic = "abort"          # 减小二进制大小
+
 [dependencies]
 axum = "0.8.6"
 tokio = { version = "1", features = ["full"] }
 rust-embed = "8"
 mime_guess = "2"
 futures = "0.3.31"
-http-body-util = "0.1.3"
 bytes = "1.10.1"
+if-addrs = "0.14"
 #tokio-stream = "0.1"
 #socket2 = "0.6.1"
 

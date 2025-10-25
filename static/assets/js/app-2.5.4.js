@@ -13,6 +13,7 @@ window.onload = function() {
   OpenSpeedTest.Start();
 };
 (function(OpenSpeedTest) {
+  "use strict"; // 启用严格模式提升性能
   var Status;
   var ProG;
   var Callback = function(callback) {
@@ -509,7 +510,7 @@ window.onload = function() {
     }
     return Self.FinalSpeed;
   };
-  openSpeedtestGet.prototype.uRandom = function(size, callback) {
+  /*openSpeedtestGet.prototype.uRandom = function(size, callback) {
     var size = size;
     var randomValue = new Uint32Array(262144);
     function getRandom() {
@@ -528,7 +529,62 @@ window.onload = function() {
       return randomData;
     };
     return new Blob(genData(size), {type:"application/octet-stream"}, Callback(callback));
+  };*/
+  /*openSpeedtestGet.prototype.uRandom = function(size, callback) {
+      // 全局缓存,只创建一次
+      if (!window._ostUploadCache) {
+        var MB = 1048576; // 1MB
+        var buffer = new ArrayBuffer(MB);
+        var view = new Uint32Array(buffer);
+
+        // 使用固定模式快速填充
+        var pattern = 0x42424242;
+        for (var i = 0, len = view.length; i < len; i++) {
+          view[i] = pattern;
+        }
+
+        window._ostUploadCache = new Blob([buffer], {type: "application/octet-stream"});
+      }
+
+      // 零拷贝:重复使用同一个 Blob
+      if (size === 1) {
+        Callback(callback);
+        return window._ostUploadCache;
+      }
+
+      // 多个块也使用引用
+      var chunks = [];
+      for (var i = 0; i < size; i++) {
+        chunks.push(window._ostUploadCache);
+      }
+
+      Callback(callback);
+      return new Blob(chunks, {type: "application/octet-stream"});
+  };*/
+  openSpeedtestGet.prototype.uRandom = function(size, callback) {
+      // 全局缓存 1MB 的零数据块
+      if (!window._ostZeroChunk) {
+        window._ostZeroChunk = new Blob([new ArrayBuffer(1048576)], {
+          type: "application/octet-stream"
+        });
+      }
+
+      // 单个块直接返回
+      if (size === 1) {
+        Callback(callback);
+        return window._ostZeroChunk;
+      }
+
+      // 多个块使用数组引用(零拷贝)
+      var chunks = new Array(size);
+      for (var i = 0; i < size; i++) {
+        chunks[i] = window._ostZeroChunk;
+      }
+
+      Callback(callback);
+      return new Blob(chunks, {type: "application/octet-stream"});
   };
+
   openSpeedtestGet.prototype.addEvt = function(o, e, f) {
     o.addEventListener(e, f);
   };
@@ -1006,6 +1062,9 @@ window.onload = function() {
         }
         if (Status === "SendR") {
           Show.showStatus("All done");
+          // 🔥 新增: 发送测速结果到服务器
+          sendResultToServer();
+
           var dummyElement = document.createElement("div");
           dummyElement.innerHTML = '<a xlink:href="https://openspeedtest.com?ref=Self-Hosted-Outro&run=5" style="cursor: pointer" target="_blank"></a>';
           var htmlAnchorElement = dummyElement.querySelector("a");
@@ -1025,10 +1084,37 @@ window.onload = function() {
           } else {
             ServerConnect(3);
           }
+
+
           Status = "busy";
           clearInterval(Engine);
         }
       }, 100);
+    }
+    // 🔥 新增函数: 发送测速结果到服务器
+    function sendResultToServer() {
+      // 构建查询参数
+      var params = new URLSearchParams({
+        ping: pingEstimate ? pingEstimate.toFixed(1) : '0',
+        download: downloadSpeed ? downloadSpeed.toFixed(2) : '0',
+        upload: uploadSpeed ? uploadSpeed.toFixed(2) : '0',
+      });
+
+      // 构建完整 URL
+      var resultUrl = '/result?' + params.toString();
+
+      // 发送 GET 请求
+      fetch(resultUrl)
+        .then(function(response) {
+          if (response.ok) {
+            console.log('✅ 测速结果已发送到服务器');
+          } else {
+            console.warn('⚠️ 发送测速结果失败:', response.status);
+          }
+        })
+        .catch(function(error) {
+          console.error('❌ 发送测速结果错误:', error);
+        });
     }
     function downReq() {
       for (var i = 0; i < dlThreads; i++) {
@@ -1116,112 +1202,148 @@ window.onload = function() {
     }
     function SendReQ(i) {
       var lastLoaded = 0;
-      var OST = new XMLHttpRequest();
-      ReQ[i] = OST;
-      ReQ[i].open("GET", fianlPingServer.Download + "?n=" + Math.random(), true);
-      ReQ[i].onprogress = function(e) {
+      var lastUpdate = 0;
+      var updateThrottle = 50; // 节流间隔 50ms (比 100ms 更激进)
+
+      var xhr = new XMLHttpRequest();
+      ReQ[i] = xhr;
+
+      // 优化1: 使用缓存的 URL
+      var url = fianlPingServer.Download + "?n=" + Math.random();
+      xhr.open("GET", url, true);
+
+      // 优化2: 设置响应类型在 open 之后
+      xhr.responseType = "arraybuffer";
+
+      // 优化3: 优化 onprogress 事件处理
+      xhr.onprogress = function(e) {
+        // 快速路径: 检查停止标志
         if (stop === 1) {
-          ReQ[i].abort();
+          xhr.abort();
           ReQ[i] = null;
-          ReQ[i] = undefined;
-          delete ReQ[i];
-          return false;
+          return;
         }
-        if (Status == "initDown") {
+
+        // 状态检查只在第一次触发
+        if (Status === "initDown") {
           Status = "Downloading";
         }
-        var eLoaded = e.loaded <= 0 ? 0 : e.loaded - lastLoaded;
-        if (isNaN(eLoaded) || !isFinite(eLoaded) || eLoaded < 0) {
-          return false;
+
+        // 计算增量(简化判断)
+        var loaded = e.loaded;
+        var increment = loaded - lastLoaded;
+
+        // 优化4: 始终更新 dLoaded,但节流其他操作
+        if (increment > 0) {
+          dLoaded += increment;
+          lastLoaded = loaded;
         }
-        dLoaded += eLoaded;
-        lastLoaded = e.loaded;
+
+        // 节流检查(仅用于可能的副作用)
+        var now = Date.now();
+        if (now - lastUpdate >= updateThrottle) {
+          lastUpdate = now;
+          // 这里可以添加额外的节流操作(如果需要)
+        }
       };
-      ReQ[i].onload = function(e) {
-        if (lastLoaded === 0) {
+
+      // 优化5: 简化 onload
+      xhr.onload = function(e) {
+        // 补偿最后可能遗漏的数据
+        if (lastLoaded === 0 && e.total > 0) {
           dLoaded += e.total;
         }
-        if (Status == "initDown") {
-          Status = "Downloading";
-        }
-        if (ReQ[i]) {
-          ReQ[i].abort();
-          ReQ[i] = null;
-          ReQ[i] = undefined;
-          delete ReQ[i];
-        }
+
+        // 清理引用
+        ReQ[i] = null;
+
+        // 立即重新请求(如果需要)
         if (stop === 0) {
           SendReQ(i);
         }
       };
-      ReQ[i].onerror = function(e) {
+
+      // 优化6: 简化 onerror
+      xhr.onerror = function() {
+        ReQ[i] = null;
         if (stop === 0) {
           SendReQ(i);
         }
       };
-      ReQ[i].responseType = "arraybuffer";
-      ReQ[i].send();
+
+      // 发送请求
+      xhr.send();
     }
     var uReQ = [];
     function SendUpReq(i) {
       var lastULoaded = 0;
-      var OST = new XMLHttpRequest();
-      uReQ[i] = OST;
-      uReQ[i].open("POST", fianlPingServer.Upload + "?n=" + Math.random(), true);
-      uReQ[i].upload.onprogress = function(e) {
-        if (Status == "initup" && some === undefined) {
-          var some;
+
+      var xhr = new XMLHttpRequest();
+      xhr.open("POST", fianlPingServer.Upload + "?n=" + Math.random(), true);
+      xhr.setRequestHeader("Content-Type", "application/octet-stream");
+
+      // 优化1: upload.onprogress - 简化逻辑
+      xhr.upload.onprogress = function(e) {
+        // 快速退出检查
+        if (uploadTimeing >= ulDuration) {
+          xhr.abort();
+          uReQ[i] = null;
+          return;
+        }
+
+        // 状态检查只在第一次触发
+        if (Status === "initup") {
           Status = "Uploading";
         }
-        if (uploadTimeing >= ulDuration) {
-          uReQ[i].abort();
-          uReQ[i] = null;
-          uReQ[i] = undefined;
-          delete uReQ[i];
-          return false;
+
+        // 计算增量(简化)
+        var increment = e.loaded - lastULoaded;
+        if (increment > 0) {
+          uLoaded += increment;
+          lastULoaded = e.loaded;
         }
-        var eLoaded = e.loaded <= 0 ? 0 : e.loaded - lastULoaded;
-        if (isNaN(eLoaded) || !isFinite(eLoaded) || eLoaded < 0) {
-          return false;
-        }
-        uLoaded += eLoaded;
-        lastULoaded = e.loaded;
       };
-      uReQ[i].onload = function() {
+
+      // 优化2: 简化 onload
+      xhr.onload = function() {
+        // 补偿最后可能遗漏的数据
         if (lastULoaded === 0) {
           uLoaded += ulDataSize * 1048576;
-          if (uploadTimeing >= ulDuration) {
-            uReQ[i].abort();
-            uReQ[i] = null;
-            uReQ[i] = undefined;
-            delete uReQ[i];
-            return false;
-          }
         }
-        if (Status == "initup" && some === undefined) {
-          var some;
+
+        // 快速退出检查
+        if (uploadTimeing >= ulDuration) {
+          uReQ[i] = null;
+          return;
+        }
+
+        // 状态检查
+        if (Status === "initup") {
           Status = "Uploading";
         }
-        if (uReQ[i]) {
-          uReQ[i].abort();
-          uReQ[i] = null;
-          uReQ[i] = undefined;
-          delete uReQ[i];
-        }
+
+        // 清理引用
+        uReQ[i] = null;
+
+        // 立即重新请求(如果需要)
         if (stop === 1) {
           SendUpReq(i);
         }
       };
-      uReQ[i].onerror = function(e) {
+
+      // 优化3: 简化 onerror
+      xhr.onerror = function() {
+        uReQ[i] = null;
         if (uploadTimeing <= ulDuration) {
           SendUpReq(i);
         }
       };
-      uReQ[i].setRequestHeader("Content-Type", "application/octet-stream");
-      if (i > 0 && uLoaded <= 17000) {
-      } else {
-        uReQ[i].send(SendData);
-      }
+
+      // 保存引用
+      uReQ[i] = xhr;
+
+      // 优化4: 移除冷启动延迟逻辑,直接发送
+      xhr.send(SendData);
     }
     function sendPing() {
       readServerList();
