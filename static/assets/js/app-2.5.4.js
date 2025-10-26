@@ -1065,14 +1065,37 @@ window.onload = function() {
           // 🔥 新增: 发送测速结果到服务器
           sendResultToServer();
 
+        /*// 🔥 延迟 2 秒后恢复到初始界面
+            // 隐藏测试界面
+            Show.UI_Desk.fade("out", 500);
+            Show.UI_Mob.fade("out", 500, function() {
+              // 显示初始界面
+              Show.intro_Desk.fade("in", 500);
+              Show.intro_Mob.fade("in", 500);
+            });
+
+            // 重新绑定事件监听器
+            // 🔥 重新绑定事件 - 关键修复: 直接调用 addEventListener
+            setTimeout(function() {
+
+             Show.startButtonDesk.el.addEventListener("click", function(){
+               location.reload();
+             });
+             Show.startButtonMob.el.addEventListener("click", function(){
+                location.reload();
+             });
+
+             console.log("rebind event");
+            }, 1000);*/
+
           var dummyElement = document.createElement("div");
-          dummyElement.innerHTML = '<a xlink:href="https://openspeedtest.com?ref=Self-Hosted-Outro&run=5" style="cursor: pointer" target="_blank"></a>';
+          dummyElement.innerHTML = '<a xlink:href="?ref=Self-Hosted-Outro&Run" style="cursor: pointer" title="ReRUN" target="_self"></a>';
           var htmlAnchorElement = dummyElement.querySelector("a");
           Show.oDoLiveSpeed.el.textContent = ost;
           var circleSVG = document.getElementById("oDoLiveSpeed");
           htmlAnchorElement.innerHTML = circleSVG.innerHTML;
           circleSVG.innerHTML = dummyElement.innerHTML;
-          if (location.hostname != myname.toLowerCase() + com) {
+          /*if (location.hostname != myname.toLowerCase() + com) {
             saveTestData = "https://" + myname.toLowerCase() + com + "/results/show.php?" + "&d=" + downloadSpeed.toFixed(3) + "&u=" + uploadSpeed.toFixed(3) + "&p=" + pingEstimate + "&j=" + jitterEstimate + "&dd=" + (dataUsedfordl / 1048576).toFixed(3) + "&ud=" + (dataUsedforul / 1048576).toFixed(3) + "&ua=" + userAgentString;
             saveTestData = encodeURI(saveTestData);
             var circleSVG2 = document.getElementById("resultsData");
@@ -1083,7 +1106,7 @@ window.onload = function() {
             }
           } else {
             ServerConnect(3);
-          }
+          }*/
 
 
           Status = "busy";
@@ -1098,6 +1121,8 @@ window.onload = function() {
         ping: pingEstimate ? pingEstimate.toFixed(1) : '0',
         download: downloadSpeed ? downloadSpeed.toFixed(2) : '0',
         upload: uploadSpeed ? uploadSpeed.toFixed(2) : '0',
+        downloadBytes: dTotal ? Math.floor(dTotal) : 0,
+        uploadBytes: uTotal ? Math.floor(uTotal) : 0,
       });
 
       // 构建完整 URL

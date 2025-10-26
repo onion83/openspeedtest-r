@@ -13,8 +13,14 @@ use std::net::SocketAddr;
 use std::sync::LazyLock;
 use axum::extract::{ConnectInfo, Query};
 use axum::http::HeaderMap; // 🔥 新增
+use std::sync::atomic::{AtomicU64, Ordering}; // 🔥 新增
 
 static ZERO_BLOCK: LazyLock<Bytes> = LazyLock::new(|| Bytes::from_static(&[0u8; 128 * 1024]));
+
+// 🔥 全局计数器
+static TEST_COUNT: AtomicU64 = AtomicU64::new(0);           // 累计测试次数
+static TOTAL_SENT_BYTES: AtomicU64 = AtomicU64::new(0);     // 累计发送字节（下载给客户端）
+static TOTAL_RECEIVED_BYTES: AtomicU64 = AtomicU64::new(0); // 累计接收字节（客户端上传）
 
 #[derive(RustEmbed)]
 #[folder = "static/"]
@@ -172,7 +178,8 @@ fn parse_user_agent(ua: &str) -> String {
     }
 
     // 未知浏览器
-    "Unknown / -".to_string()
+    //"Unknown / -".to_string()
+    ua.to_string()
 }
 
 // 🔥 新增: 提取版本号
@@ -203,18 +210,42 @@ fn extract_version(ua: &str, patterns: &[&str]) -> Option<String> {
 }
 
 // --- /result: 接收测速结果 ---
+
+// --- /result: 接收测速结果 ---
 async fn result_handler(
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
-    headers: HeaderMap,  // 🔥 新增: 获取 HTTP headers
+    headers: HeaderMap,
     Query(params): Query<HashMap<String, String>>,
 ) -> impl IntoResponse {
     let ping = params.get("ping").map(|s| s.as_str()).unwrap_or("-");
     let upload = params.get("upload").map(|s| s.as_str()).unwrap_or("-");
     let download = params.get("download").map(|s| s.as_str()).unwrap_or("-");
+
+    // 🔥 从查询参数获取传输字节数（客户端上报）
+    let download_bytes = params.get("downloadBytes")
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(0);
+    let upload_bytes = params.get("uploadBytes")
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(0);
+
+    // 🔥 转换为 GB
+    let download_gb = download_bytes as f64 / 1_073_741_824.0;
+    let upload_gb = upload_bytes as f64 / 1_073_741_824.0;
+
+    // 🔥 累加全局计数器（原子操作，无锁高性能）
+    TEST_COUNT.fetch_add(1, Ordering::Relaxed);
+    TOTAL_SENT_BYTES.fetch_add(download_bytes, Ordering::Relaxed);
+    TOTAL_RECEIVED_BYTES.fetch_add(upload_bytes, Ordering::Relaxed);
+
+    // 🔥 读取当前统计数据
+    let total_tests = TEST_COUNT.load(Ordering::Relaxed);
+    let total_sent_gb = TOTAL_SENT_BYTES.load(Ordering::Relaxed) as f64 / 1_073_741_824.0;
+    let total_received_gb = TOTAL_RECEIVED_BYTES.load(Ordering::Relaxed) as f64 / 1_073_741_824.0;
+
     // 转换 IPv4-mapped IPv6 地址为 IPv4 格式
     let client_ip = match addr.ip() {
         std::net::IpAddr::V6(ipv6) => {
-            // 检查是否是 IPv4-mapped IPv6 地址 (::ffff:x.x.x.x)
             if let Some(ipv4) = ipv6.to_ipv4_mapped() {
                 format!("{}:{}", ipv4, addr.port())
             } else {
@@ -223,25 +254,80 @@ async fn result_handler(
         }
         std::net::IpAddr::V4(_) => addr.to_string(),
     };
-    // 🔥 从 HTTP headers 获取 User-Agent
+
+    // 从 HTTP headers 获取 User-Agent
     let user_agent = headers
         .get("user-agent")
         .and_then(|v| v.to_str().ok())
         .unwrap_or("Unknown");
 
-    // 🔥 解析浏览器类型和版本
+    // 解析浏览器类型和版本
     let client_type = parse_user_agent(user_agent);
 
-    // 🔥 美化输出
-    println!("╔═════════════════════════════════════════════════╗");
-    println!("║              📊 测速结果                        ║");
-    println!("╠═════════════════════════════════════════════════╣");
-    println!("║ 客户端类型: {:<35} ║", client_type);
-    println!("║ IP 地址:   {:<35} ║", client_ip);
-    println!("║ Ping:      {:>7} ms                          ║", ping);
-    println!("║ 下载速度:   {:>7} Mbps                        ║", download);
-    println!("║ 上传速度:   {:>7} Mbps                        ║", upload);
-    println!("╚═════════════════════════════════════════════════╝");
+    // 获取当前服务器时间
+    let now = chrono::Local::now();
+    let server_time = now.format("%Y-%m-%d %H:%M:%S").to_string();
+
+    // 动态计算每行的内容
+    let line0 = format!("服务器时间: {}", server_time);
+    let line1 = format!("客户端类型: {}", client_type);
+    let line2 = format!("IP 地址:   {}", client_ip);
+    let line3 = format!("Ping:      {} ms", ping);
+    let line4 = format!("下载速度:   {} Mbps", download);
+    let line5 = format!("上传速度:   {} Mbps", upload);
+    let line6 = format!("本次发送:   {:.3} GB", download_gb);
+    let line7 = format!("本次接收:   {:.3} GB", upload_gb);
+    let line8 = format!("累计测试:   {} 次", total_tests);
+    let line9 = format!("累计发送:   {:.2} GB", total_sent_gb);
+    let line10 = format!("累计接收:   {:.2} GB", total_received_gb);
+
+    // 计算最长行的字符宽度（考虑中文字符占2个宽度）
+    let lines = [&line0, &line1, &line2, &line3, &line4, &line5, &line6, &line7, &line8, &line9, &line10];
+    let max_width = lines.iter().map(|line| {
+        line.chars().map(|c| if c.is_ascii() { 1 } else { 2 }).sum::<usize>()
+    }).max().unwrap_or(40).max(20); // 最小宽度20
+
+    // 生成动态宽度的边框
+    let top_border = format!("╔{}╗", "═".repeat(max_width + 2));
+    let mid_border = format!("╠{}╣", "═".repeat(max_width + 2));
+    let bottom_border = format!("╚{}╝", "═".repeat(max_width + 2));
+
+    // 辅助函数：计算字符串显示宽度
+    let display_width = |s: &str| -> usize {
+        s.chars().map(|c| if c.is_ascii() { 1 } else { 2 }).sum()
+    };
+
+    // 辅助函数：格式化行（居中标题或左对齐内容）
+    let format_line = |content: &str, center: bool| -> String {
+        let content_width = display_width(content);
+        let padding = max_width.saturating_sub(content_width);
+
+        if center {
+            let left_pad = padding / 2;
+            let right_pad = padding - left_pad;
+            format!("║ {}{}{} ║", " ".repeat(left_pad), content, " ".repeat(right_pad))
+        } else {
+            format!("║ {}{} ║", content, " ".repeat(padding))
+        }
+    };
+
+    // 美化输出（动态宽度）
+    println!("{}", top_border);
+    println!("{}", format_line("📊 测速结果", true));
+    println!("{}", mid_border);
+    println!("{}", format_line(&line0, false));
+    println!("{}", format_line(&line1, false));
+    println!("{}", format_line(&line2, false));
+    println!("{}", format_line(&line3, false));
+    println!("{}", format_line(&line4, false));
+    println!("{}", format_line(&line5, false));
+    println!("{}", mid_border);
+    println!("{}", format_line(&line8, false));
+    println!("{}", format_line(&line6, false));
+    println!("{}", format_line(&line7, false));
+    println!("{}", format_line(&line9, false));
+    println!("{}", format_line(&line10, false));
+    println!("{}", bottom_border);
     println!();
 
     (
