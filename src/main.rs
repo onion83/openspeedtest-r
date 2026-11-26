@@ -336,9 +336,29 @@ async fn result_handler(
     )
 }
 
+fn print_banner() {
+    println!(r#"
+     ███████╗██████╗ ███████╗███████╗██████╗ ████████╗███████╗███████╗████████╗    ██████╗
+     ██╔════╝██╔══██╗██╔════╝██╔════╝██╔══██╗╚══██╔══╝██╔════╝██╔════╝╚══██╔══╝    ██╔══██╗
+     ███████╗██████╔╝█████╗  █████╗  ██║  ██║   ██║   █████╗  ███████╗   ██║       ██████╔╝
+     ╚════██║██╔═══╝ ██╔══╝  ██╔══╝  ██║  ██║   ██║   ██╔══╝  ╚════██║   ██║       ██╔══██╗
+     ███████║██║     ███████╗███████╗██████╔╝   ██║   ███████╗███████║   ██║       ██║  ██║
+     ╚══════╝╚═╝     ╚══════╝╚══════╝╚═════╝    ╚═╝   ╚══════╝╚══════╝   ╚═╝       ╚═╝  ╚═╝
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      🚀 Blazing-Fast Network Speed Test Server | Powered by Rust + Axum 🦀
+
+     ⚡ Zero-Cost Abstractions - Native C/C++ level performance
+     🔒 Memory Safety Guaranteed - No GC, No data races, No null pointers
+     🌐 Dual-Stack Ready - Full IPv4/IPv6 support with intelligent routing
+     📊 Real-Time Analytics - Live test reports & precise traffic statistics
+     🔧 Smart Port Fallback - Auto port detection (3000-3009), zero-config deploy
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    "#);
+}
+
 #[tokio::main(flavor = "multi_thread", worker_threads = 8)]
 async fn main() {
-
+    print_banner();
     print_network_interfaces();
 
     // 端口回退功能：从 3000 到 3009
