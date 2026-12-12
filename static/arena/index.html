@@ -305,7 +305,7 @@ body.noToastAnim .badge{animation:none}
 <script>
 const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const _csCache={};const cs=n=>{const k=document.body.dataset.theme+n;return _csCache[k]||(_csCache[k]=getComputedStyle(document.body).getPropertyValue(n).trim())};
-const setText=(el,v)=>{if(el._v!==v){el._v=v;el.textContent=v}}; // 值没变不写 DOM，省重排重绘
+const setText=(el,v)=>{if(el.textContent!==v)el.textContent=v}; /* 以 DOM 实际文本为准，避免外部直写后缓存失步 */ // 值没变不写 DOM，省重排重绘
 const MIN=10,norm=m=>Math.min(1,Math.max(0,Math.log10(Math.max(m,MIN)/MIN)/4)); // 10M..100G 对数
 const fmt=m=>{if(typeof CFG!=='undefined'&&CFG.unit=='byte'){const b=m/8;
   return b>=1000?[(b/1000).toFixed(2),'GB/s']:[b.toFixed(b<10?2:1),'MB/s']}
@@ -552,14 +552,16 @@ function sim(target){let acc=0,walk=1,eventUntil=0,eventF=1;
   const m=st.reduce((a,b)=>a+b,0);acc+=m*dt/8*1e6;return{mbps:m,st}},
   stop(){},bytes:()=>acc}}
 function sample(src,dur){return new Promise(res=>{const t0=performance.now();let l=t0,sum=0,n=0,peak=0,sm=0,lw=0;const hist=[],reach=new Set(),ch=[];let ev=0;S.ym=1;curve(ch,1);
- const vals=[],stSum=Array(6).fill(0);let stN=0,acc=0,ema=0;const win=[[0,0]]; /* 速度显示算法：cum累计均值/win窗口均值/ema指数平滑/raw瞬时速率 */const iv=setInterval(()=>{const now=performance.now(),dt=(now-l)/1e3,t=(now-t0)/1e3;l=now;
+ const vals=[],stSum=Array(6).fill(0);let stN=0,acc=0,ema=0;let hiUnit=false; /* 单位迟滞状态，每轮重置 */const win=[[0,0]]; /* 速度显示算法：cum累计均值/win窗口均值/ema指数平滑/raw瞬时速率 */const iv=setInterval(()=>{const now=performance.now(),dt=(now-l)/1e3,t=(now-t0)/1e3;l=now;
   const{mbps,st}=src.drv(dt,t);S.mbps=mbps;S.st=st;peak=Math.max(peak,mbps);if(t>dur*.25){sum+=mbps*dt;n+=dt}
   acc+=mbps*dt;win.push([t,acc]);while(win.length>2&&win[1][0]<=t-1)win.shift();
   ema+=(mbps-ema)*(1-Math.exp(-dt/.6));
   const disp=CFG.dispMode=='win'?(acc-win[0][1])/Math.max(.01,t-win[0][0]):CFG.dispMode=='ema'?ema:CFG.dispMode=='raw'?mbps:acc/Math.max(.01,t);sm=disp;milestone(sm,reach);if(t>dur*.25){vals.push(mbps);st.forEach((v,i)=>stSum[i]+=v);stN++}const _ls=scoreOf(sm,null,curScale());setText($('#liveRank'),tierOfScore(_ls).l+' '+_ls);ev+=(mbps-ev)*.3;ch.push(ev);curve(ch,dur*10);hist.push(mbps);if(hist.length>15)hist.shift();
   if(t>2.5&&hist.length==15&&now-lw>3000){const mu=hist.reduce((a,b)=>a+b)/15,sd=Math.sqrt(hist.reduce((a,b)=>a+(b-mu)**2,0)/15);
    if(mu>0&&sd/mu>.35){lw=now;alarm(tr('throughput')+Math.round(sd/mu*100)+'%')}}
-  const[a,b]=fmt(disp);setText($('#num'),a);setText($('#unit'),b);setText($('#p3'),fs(peak));$('#pb').style.transform=`scaleX(${Math.min(1,t/dur)})`;
+  const _v=CFG.unit=='byte'?disp/8:disp;hiUnit=hiUnit?_v>=950:_v>=1000; /* 迟滞：升≥1000 降<950，防边界抖动 */
+  setText($('#num'),hiUnit?(_v/1000).toFixed(2):_v.toFixed(_v<10?2:1));
+  setText($('#unit'),CFG.unit=='byte'?(hiUnit?'GB/s':'MB/s'):(hiUnit?'Gbps':'Mbps'));setText($('#p3'),fs(peak));$('#pb').style.transform=`scaleX(${Math.min(1,t/dur)})`;
   [...$('#st').children].forEach((e,i)=>e.style.transform=`scaleY(${Math.max(.07,S.sv[i])})`);
   if(t>=dur||S.abort){clearInterval(iv);src.stop();const mu=vals.length?vals.reduce((a,b)=>a+b)/vals.length:0,sd=vals.length?Math.sqrt(vals.reduce((a,b)=>a+(b-mu)**2,0)/vals.length):0;const tot=stSum.reduce((a,b)=>a+b,0);res({avg:n?sum/n:mbps,peak,ch,cv:mu?sd/mu:0,shares:tot?stSum.map(v=>v/tot):Array(6).fill(1/6)})}},100)})}
 async function pingTest(demo){const p=[];for(let i=0;i<10&&!S.abort;i++){const t=performance.now();
