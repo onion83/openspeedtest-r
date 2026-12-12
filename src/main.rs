@@ -1,3 +1,9 @@
+// Linux 下用 jemalloc 替代系统分配器：多线程高频分配/释放
+// （hyper 接收帧、Bytes 切分）时减少锁竞争与碎片。
+#[cfg(target_os = "linux")]
+#[global_allocator]
+static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
+
 use std::collections::HashMap;
 use axum::{
     body::Body,
