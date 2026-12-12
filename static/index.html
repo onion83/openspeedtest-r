@@ -97,6 +97,16 @@ h1 small{display:block;color:var(--mut);font-size:12px;letter-spacing:.3em;font-
 .switch{min-width:74px;min-height:40px;background:#0008;border:1px solid #ffffff2a;color:var(--mut);font:700 13px ui-monospace,monospace;cursor:pointer}
 .switch.on{border-color:var(--dl);color:var(--dl)}
 .switch:disabled{opacity:.3;pointer-events:none}.setRow.dim{opacity:.45}
+.optDrop{display:none;position:relative}
+.optBtn{min-width:140px;min-height:40px;background:#0008;border:1px solid #ffffff2a;color:var(--fg);font:700 13px ui-monospace,monospace;padding:0 28px 0 12px;text-align:left;cursor:pointer;position:relative}
+.optBtn::after{content:'▾';position:absolute;right:10px;color:var(--dl)}
+.optBtn:disabled{opacity:.35;pointer-events:none}
+.optMenu{display:none;position:absolute;right:0;top:calc(100% + 4px);min-width:160px;background:var(--panel);border:1px solid #ffffff2a;box-shadow:0 12px 32px #000a;z-index:20;padding:4px}
+.optDrop.open .optMenu{display:block}
+.optItem{display:block;width:100%;min-height:38px;background:none;border:0;color:var(--mut);font:700 13px ui-monospace,monospace;text-align:left;padding:0 12px;cursor:pointer}
+.optItem.on{color:var(--dl);background:#ffffff10}
+.optItem:disabled{opacity:.3;pointer-events:none}
+@media(max-width:640px){.optGroup{display:none!important}.optDrop{display:block}} /* 窄屏：通用选项退化为自绘下拉框 */
 .tierTbl{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
 .tierTbl td,.tierTbl th{padding:8px 6px;border-bottom:1px solid #ffffff12;text-align:left;font-size:13px}
 .tierTbl th{color:var(--mut);font-weight:400}
@@ -138,9 +148,9 @@ h1 small{display:block;color:var(--mut);font-size:12px;letter-spacing:.3em;font-
 #warn.go{animation:warn 2.4s steps(1,end)}
 @keyframes warn{0%{opacity:1}90%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#flash.go{animation:none}}
-body.noToastAnim #toast.go{animation:none;opacity:1}
+body.noToastAnim #toast.go{animation:none;opacity:0}
 body.noToastAnim #flash.go{animation:none;opacity:0}
-body.noToastAnim #warn.go{animation:none;opacity:1}
+body.noToastAnim #warn.go{animation:none;opacity:0}
 body.noToastAnim .badge{animation:none}
 </style>
 </head>
@@ -180,7 +190,7 @@ body.noToastAnim .badge{animation:none}
     <div class="big" id="num">0</div>
     <div class="unit" id="unit">Mbps</div>
     <div class="sp"></div>
-    <div class="mini"><span>PING <b id="p1">-</b></span><span>JITTER <b id="p2">-</b></span><span>PEAK <b id="p3">-</b></span></div>
+    <div class="mini"><span>PING <b id="p1">-</b></span><span>JITTER <b id="p2">-</b></span><span>PEAK <b id="p3">-</b></span><span>SCALE <b id="pScale">10G</b></span></div>
    </div>
    <div class="testRight">
     <div class="sp"></div>
@@ -241,32 +251,47 @@ body.noToastAnim .badge{animation:none}
   </div>
   <div class="tabPage on" id="tabRate">
    <div style="color:var(--mut);line-height:1.8;font-size:13px" data-i18n-html="rateDesc"></div>
+   <div class="preset" id="scaleMode">
+    <button data-scalemode="sym" data-i18n="symMode">对称 · 局域网</button><button data-scalemode="asym" data-i18n="asymMode">非对称 · 宽带</button>
+   </div>
+   <div id="symBox">
    <div class="preset" id="scalePreset">
     <button data-scale="1000">1G</button><button data-scale="2500">2.5G</button><button data-scale="5000">5G</button><button data-scale="10000">10G</button><button data-scale="25000">25G</button><button data-scale="100000">100G</button><button data-scale="custom" id="scaleCustomTag" data-i18n="custom">自定义</button>
    </div>
    <div class="setRow"><div><span data-i18n="customScale">自定义标尺</span><small data-i18n="customScaleHint">单位 Gbps，例如宽带套餐 0.3、局域网 40</small></div>
     <div style="display:flex;gap:8px"><input class="setInput" id="cfgCustom" type="number" min="0.01" step="0.1" placeholder="Gbps"><button class="switch" id="cfgCustomBtn" data-i18n="apply">应用</button></div></div>
+   </div>
+   <div id="asymBox" style="display:none">
+   <div class="preset" id="pairPreset">
+    <button data-pair="1000/100">1000/100</button><button data-pair="1000/50">1000/50</button><button data-pair="500/50">500/50</button><button data-pair="2000/200">2000/200</button><button data-pair="custom" id="pairCustomTag" data-i18n="custom">自定义</button>
+   </div>
+   <div class="setRow"><div><span data-i18n="pairCustom">自定义套餐</span><small data-i18n="pairCustomHint">下行 / 上行，单位 Mbps，例如 1000 / 100</small></div>
+    <div style="display:flex;gap:8px"><input class="setInput" id="cfgDown" type="number" min="1" step="10" placeholder="▼ Mbps" style="width:84px"><input class="setInput" id="cfgUp" type="number" min="1" step="10" placeholder="▲ Mbps" style="width:84px"><button class="switch" id="cfgPairBtn" data-i18n="apply">应用</button></div></div>
+   </div>
    <table class="tierTbl"><thead><tr><th data-i18n="thRank">评级</th><th data-i18n="thRatio">达成率</th><th data-i18n="thBottleneck">瓶颈速率</th><th data-i18n="thScore">评分</th></tr></thead><tbody id="tierBody"></tbody></table>
   </div>
   <div class="tabPage" id="tabGeneral">
-   <div class="setRow"><div><span data-i18n="dur">测试时长</span><small data-i18n="durHint">下载与上传各测此时长（秒），DEMO 同步；越长结果越稳、流量越大</small></div>
+   <div class="setRow"><div><span data-i18n="dur">测试时长</span><small data-i18n="durHint">下载与上传各测此时长（秒）</small></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-dur="5">5s</button><button class="switch" data-dur="10">10s</button><button class="switch" data-dur="15">15s</button><button class="switch" data-dur="30">30s</button><button class="switch" data-dur="60">60s</button></div></div>
    <div class="setRow"><div><span data-i18n="lang">语言 / Language</span><small data-i18n="langHint">界面语言，立即生效</small></div>
     <div style="display:flex;gap:8px"><button class="switch" data-lang="zh">中文</button><button class="switch" data-lang="en">English</button></div></div>
    <div class="setRow"><div><span data-i18n="bgAnim">背景动画</span><small data-i18n="bgHint">3D 隧道动画；关闭可省电、减少干扰</small></div><button class="switch" id="setBg">开</button></div>
    <div class="setRow" id="bgStyleRow"><div><span data-i18n="bgStyle">背景样式</span><small data-i18n="bgStyleHint">五种样式；速度与方向随测速变化</small></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-bgstyle="tunnel" data-i18n="bgTunnel">六边隧道</button><button class="switch" data-bgstyle="scope" data-i18n="bgScope">六流示波</button><button class="switch" data-bgstyle="rain" data-i18n="bgRain">数据雨</button><button class="switch" data-bgstyle="diag" data-i18n="bgDiag">斜切疾风</button><button class="switch" data-bgstyle="fractal" data-i18n="bgFractal">雷霆闪电</button></div></div>
-   <div class="setRow" id="fpsRow"><div><span data-i18n="fps">动画帧率</span><small data-i18n="fpsHint">背景动画帧率；60 更顺滑、30 更省电</small></div>
+   <div class="setRow" id="fpsRow"><div><span data-i18n="fps">动画帧率</span><small data-i18n="fpsHint">背景动画帧率；自适应跟随屏幕刷新率</small></div>
     <div style="display:flex;gap:8px"><button class="switch" data-fps="30">30</button><button class="switch" data-fps="60">60</button><button class="switch" data-fps="120">120</button><button class="switch" data-fps="auto" data-i18n="fpsAuto">自适应</button></div></div>
-   <div class="setRow"><div><span data-i18n="toastAnim">弹出提示动画</span><small data-i18n="toastHint">刻度弹出、抖动闪屏、结算徽章动画；关闭后提示静态显示</small></div><button class="switch" id="setToastAnim">开</button></div>
-   <div class="setRow"><div><span data-i18n="unit">速率单位</span><small data-i18n="unitHint">比特（运营商口径）/ 字节（文件下载口径），1 Byte = 8 bit，切换后数值 ÷8；内部纪录与评分不受影响</small></div>
-    <div style="display:flex;gap:8px"><button class="switch" data-unit="bit">Mbps/Gbps</button><button class="switch" data-unit="byte">MB/s·GB/s</button></div></div>
+   <div class="setRow"><div><span data-i18n="toastAnim">提示动画</span><small data-i18n="toastHint">刻度弹出、抖动闪屏、结算徽章动画；关闭后提示静态显示</small></div><button class="switch" id="setToastAnim">开</button></div>
    <div class="setRow"><div><span data-i18n="sound">音效</span><small data-i18n="soundHint">里程碑琶音、抖动告警、结算小号（WebAudio 合成）</small></div><button class="switch" id="setSound">关</button></div>
-   <div class="setRow"><div><span data-i18n="theme">主题</span><small data-i18n="themeHint">冷色（青/黄）/ 暖色（橙/粉）</small></div><button class="switch" id="setTheme">冷色</button></div>
-   <div class="setRow"><div><span data-i18n="transport">传输协议</span><small data-i18n="transportHint">当前仅 TCP；UDP 为规划项（WebRTC / WebTransport）</small></div>
+   <div class="setRow"><div><span data-i18n="theme">主题</span><small data-i18n="themeHint">淑女蓝（蓝/黄）/ 猛男粉（橙/粉）</small></div>
+    <div style="display:flex;gap:8px"><button class="switch" data-themeopt="cool" data-i18n="cool">淑女蓝</button><button class="switch" data-themeopt="warm" data-i18n="warm">猛男粉</button></div></div>
+   <div class="setRow"><div><span data-i18n="unit">速率单位</span><small data-i18n="unitHint">比特 / 字节</small></div>
+    <div style="display:flex;gap:8px"><button class="switch" data-unit="bit">Mbps/Gbps</button><button class="switch" data-unit="byte">MB/s·GB/s</button></div></div>
+   <div class="setRow"><div><span data-i18n="dispAlgo">速度显示</span><small data-i18n="dispHint">仅影响实时速率与实时评级，不影响结算</small></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-disp="cum" data-i18n="dispCum">累计均值</button><button class="switch" data-disp="win" data-i18n="dispWin">窗口均值</button><button class="switch" data-disp="ema" data-i18n="dispEma">指数平滑</button><button class="switch" data-disp="raw" data-i18n="dispRaw">瞬时速率</button></div></div>
+   <div class="setRow"><div><span data-i18n="transport">传输协议</span><small data-i18n="transportHint">当前仅 TCP；UDP 为规划项</small></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-transport="tcp">TCP</button><button class="switch" data-transport="udp" disabled>UDP · <span data-i18n="planned">规划中</span></button></div></div>
-   <div class="setRow"><div><span data-i18n="appProto">应用协议</span><small data-i18n="appProtoHint">当前仅 XHR；Fetch 流式与 WebTransport 为规划项</small></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-appproto="xhr">XHR</button><button class="switch" data-appproto="fetch" disabled>Fetch · <span data-i18n="planned">规划中</span></button><button class="switch" data-appproto="webtransport" disabled>WebTransport · <span data-i18n="planned">规划中</span></button></div></div>
+   <div class="setRow"><div><span data-i18n="appProto">应用协议</span><small data-i18n="appProtoHint">Fetch：下载流式计数、上传 XHR；WebTransport 为规划项</small></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-appproto="xhr">XHR</button><button class="switch" data-appproto="fetch">Fetch</button><button class="switch" data-appproto="webtransport" disabled>WebTransport · <span data-i18n="planned">规划中</span></button></div></div>
   </div>
   <div class="tabPage" id="tabData">
    <div class="setRow"><div><span data-i18n="histRec">历史纪录</span><small id="dataCount">-</small></div><button class="switch" id="setCsv" data-i18n="exportCsv">导出 CSV</button></div>
@@ -289,9 +314,9 @@ const fs=m=>fmt(m).join(' ');
 const pad=n=>String(n).padStart(2,'0');
 const fmtTime=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 const fileTime=d=>fmtTime(d).replace(/[-: ]/g,'').replace(/(\d{8})(\d{6})/,'$1-$2');
-const CFG_DEF={scale:10000,sound:true,theme:'cool',unit:'bit',lang:'zh',bg:true,animToast:true,dur:15,bgStyle:'tunnel',fps:60,scaleCustom:false,histMode:'down',histLog:true,transport:'tcp',appProto:'xhr',v:2};
+const CFG_DEF={scale:10000,sound:true,theme:'cool',unit:'bit',lang:'zh',bg:true,animToast:true,dur:15,bgStyle:'tunnel',fps:60,scaleCustom:false,scaleMode:'sym',scaleDown:1000,scaleUp:100,scalePairCustom:false,histMode:'down',histLog:true,dispMode:'cum',transport:'tcp',appProto:'xhr',v:2};
 const L={
-zh:{clearRec:'清除纪录',demo:'DEMO 模拟',previewCard:'预览结算卡',history:'历史散点',settings:'⚙ 设置',stability:'≋ 稳定度',share:'分享战报',copy:'复制文本',copied:'已复制 ✓',again:'再来一局',back:'← 返回',both:'双显',logAxis:'对数轴',linAxis:'线性轴',resetZoom:'重置缩放',previewData:'预览模拟数据',exportCsv:'导出 CSV',scatterHint:'拖拽缩放 · 点选查看 · 双击重置',tabRate:'评级标尺',tabGeneral:'通用',tabData:'数据',custom:'自定义',customScale:'自定义标尺',customScaleHint:'单位 Gbps，例如宽带套餐 0.3、局域网 40',apply:'应用',thRank:'评级',thRatio:'达成率',thBottleneck:'瓶颈速率',thScore:'评分',lang:'语言 / Language',langHint:'界面语言，立即生效',dur:'测试时长',transport:'传输协议',transportHint:'当前仅 TCP；UDP 为规划项（WebRTC / WebTransport）',appProto:'应用协议',appProtoHint:'当前仅 XHR；Fetch 流式与 WebTransport 为规划项',planned:'规划中',durHint:'下载与上传各测此时长（秒），DEMO 同步；越长结果越稳、流量越大',bgAnim:'背景动画',bgHint:'关闭可省电、减少干扰',bgStyle:'背景样式',bgStyleHint:'五种样式；速度与方向随测速变化',bgTunnel:'六边隧道',bgScope:'六流示波',bgRain:'数据雨',bgDiag:'斜切疾风',bgFractal:'雷霆闪电',fps:'动画帧率',fpsHint:'背景动画帧率；自适应跟随屏幕刷新率，30 更省电',fpsAuto:'自适应',toastAnim:'弹出提示动画',toastHint:'刻度弹出、抖动闪屏、结算徽章动画；关闭后提示静态显示',unit:'速率单位',unitHint:'比特（运营商口径）/ 字节（文件下载口径），1 Byte = 8 bit，切换后数值 ÷8；内部纪录与评分不受影响',sound:'音效',soundHint:'点击提示音、里程碑琶音、抖动告警、结算小号（WebAudio 合成）',theme:'主题',themeHint:'冷色（青/黄）/ 暖色（橙/粉）',histRec:'历史纪录',clearHint:'删除本机 PB 与全部历史，不可恢复',clear:'清除',resetCfg:'恢复默认设置',resetHint:'标尺 10G、音效开、冷色主题、动画全开（语言保留）',reset:'恢复',on:'开',off:'关',cool:'冷色',warm:'暖色',
+zh:{clearRec:'清除纪录',demo:'DEMO 模拟',previewCard:'预览结算卡',history:'历史散点',settings:'⚙ 设置',stability:'≋ 稳定度',share:'分享战报',copy:'复制文本',copied:'已复制 ✓',again:'再来一局',back:'← 返回',both:'双显',logAxis:'对数轴',linAxis:'线性轴',resetZoom:'重置缩放',previewData:'预览模拟数据',exportCsv:'导出 CSV',scatterHint:'拖拽缩放 · 点选查看 · 双击重置',tabRate:'评级标尺',tabGeneral:'通用',tabData:'数据',custom:'自定义',symMode:'对称 · 局域网',asymMode:'非对称 · 宽带',pairCustom:'自定义套餐',pairCustomHint:'下行 / 上行，单位 Mbps，例如 1000 / 100',pairAlert:'请输入下行与上行 Mbps（1 – 100000）',customScale:'自定义标尺',customScaleHint:'单位 Gbps，例如宽带套餐 0.3、局域网 40',apply:'应用',thRank:'评级',thRatio:'达成率',thBottleneck:'瓶颈速率',thScore:'评分',lang:'语言 / Language',langHint:'界面语言，立即生效',dur:'测试时长',dispAlgo:'速度显示',dispHint:'仅影响实时速率与实时评级，不影响结算',dispCum:'累计均值',dispWin:'窗口均值',dispEma:'指数平滑',dispRaw:'瞬时速率',transport:'传输协议',transportHint:'当前仅 TCP；UDP 为规划项',appProto:'应用协议',appProtoHint:'Fetch：下载流式计数、上传 XHR；WebTransport 为规划项',planned:'规划中',durHint:'下载与上传各测此时长（秒）',bgAnim:'背景动画',bgHint:'关闭可省电、减少干扰',bgStyle:'背景样式',bgStyleHint:'五种样式；速度与方向随测速变化',bgTunnel:'六边隧道',bgScope:'六流示波',bgRain:'数据雨',bgDiag:'斜切疾风',bgFractal:'雷霆闪电',fps:'动画帧率',fpsHint:'背景动画帧率；自适应跟随屏幕刷新率',fpsAuto:'自适应',toastAnim:'提示动画',toastHint:'刻度弹出、抖动告警条与闪屏、结算徽章动画',unit:'速率单位',unitHint:'比特 / 字节',sound:'音效',soundHint:'点击提示音、里程碑琶音、抖动告警、结算提示',theme:'主题',themeHint:'淑女蓝（蓝/黄）/ 猛男粉（橙/粉）',histRec:'历史纪录',clearHint:'删除本机 PB 与全部历史，不可恢复',clear:'清除',resetCfg:'恢复默认设置',resetHint:'标尺 10G、音效开、冷色主题、动画全开（语言保留）',reset:'恢复',on:'开',off:'关',cool:'淑女蓝',warm:'猛男粉',
  rateDesc:'选你的网络线速作为比例尺。评级按瓶颈方向（下载/上传取小）的<b style="color:var(--fg)">达成率</b>打分：评分 = 100 + 50·log₁₀(达成率)，达成率 100%→100 分、50%→85 分、10%→50 分；抖动超标扣 6 分，稳定度低于 70 分扣 4 分。S+ 门槛定在 91% 而非 100%——以太网协议开销下，1G 线速的实际吞吐上限约 94%，跑到 91% 已是贴线。',
  runs:'局',bottleneckMedian:'瓶颈中位',recent5:'近5局',scale:'标尺',points:'分',down:'下行',up:'上行',
  vJitter:j=>`抖动 ${j}ms 触发降级 · 先修稳定性`,vCv:c=>`稳定度 ${c} 分 · 均值可信度打折`,vGap:(side,l,g)=>`短板在${side} · 距 ${l} 还差 ${g}`,vTop:side=>`已达传说档 · 瓶颈仍在${side}`,
@@ -302,7 +327,7 @@ zh:{clearRec:'清除纪录',demo:'DEMO 模拟',previewCard:'预览结算卡',his
  shareTitle:'OPENSPEEDTEST-R 战报',dataCount:(n,has)=>`本机 ${n} 局 · PB ${has?'有':'无'}`,noExport:'暂无真实纪录可导出',customAlert:'请输入 0.01 – 1000 之间的 Gbps 数值',clearConfirm:'清除本机 PB 与历史纪录？',
  ratio:'达成率',
  copyHead:'| ▼ 下载 | ▲ 上传 | ◷ Ping | ~ Jitter | ≋ 稳定度 |'},
-en:{clearRec:'Clear records',demo:'DEMO',previewCard:'Preview card',history:'History',settings:'⚙ Settings',stability:'≋ Stability',share:'Share report',copy:'Copy text',copied:'Copied ✓',again:'Play again',back:'← Back',both:'Both',logAxis:'Log axis',linAxis:'Linear axis',resetZoom:'Reset zoom',previewData:'Preview sample data',exportCsv:'Export CSV',scatterHint:'Drag to zoom · Tap a point · Double-click resets',tabRate:'Rating scale',tabGeneral:'General',tabData:'Data',custom:'Custom',customScale:'Custom scale',customScaleHint:'In Gbps, e.g. 0.3 for a broadband plan, 40 for LAN',apply:'Apply',thRank:'Rank',thRatio:'Ratio',thBottleneck:'Bottleneck',thScore:'Score',lang:'语言 / Language',langHint:'Interface language, applies immediately',dur:'Test duration',transport:'Transport',transportHint:'TCP only for now; UDP is planned (WebRTC / WebTransport)',appProto:'Application protocol',appProtoHint:'XHR only for now; Fetch streaming and WebTransport are planned',planned:'planned',durHint:'Seconds per direction (download and upload), DEMO included; longer is steadier but uses more data',bgAnim:'Background animation',bgHint:'Turn off to save power',bgStyle:'Background style',bgStyleHint:'Five styles; speed and direction follow the test',bgTunnel:'Hex Tunnel',bgScope:'Stream Scope',bgRain:'Data Rain',bgDiag:'Diagonal Shear',bgFractal:'Lightning',fps:'Frame rate',fpsHint:'Background frame rate; Auto follows the display refresh rate, 30 saves power',fpsAuto:'Auto',toastAnim:'Popup animation',toastHint:'Scale popups, jitter flash, result badge; off = static prompts',unit:'Speed unit',unitHint:'Bits (carrier) / Bytes (file download), 1 Byte = 8 bit, values ÷8; records and scores unaffected',sound:'Sound',soundHint:'Click blip, milestone arpeggios, jitter alarm, result fanfare (WebAudio synth)',theme:'Theme',themeHint:'Cool (cyan/yellow) / Warm (orange/pink)',histRec:'History records',clearHint:'Delete local PB and all history, irreversible',clear:'Clear',resetCfg:'Reset settings',resetHint:'Scale 10G, sound on, cool theme, animations on (language kept)',reset:'Reset',on:'On',off:'Off',cool:'Cool',warm:'Warm',
+en:{clearRec:'Clear records',demo:'DEMO',previewCard:'Preview card',history:'History',settings:'⚙ Settings',stability:'≋ Stability',share:'Share report',copy:'Copy text',copied:'Copied ✓',again:'Play again',back:'← Back',both:'Both',logAxis:'Log axis',linAxis:'Linear axis',resetZoom:'Reset zoom',previewData:'Preview sample data',exportCsv:'Export CSV',scatterHint:'Drag to zoom · Tap a point · Double-click resets',tabRate:'Rating scale',tabGeneral:'General',tabData:'Data',custom:'Custom',symMode:'Symmetric · LAN',asymMode:'Asymmetric · Broadband',pairCustom:'Custom plan',pairCustomHint:'Download / Upload in Mbps, e.g. 1000 / 100',pairAlert:'Enter download and upload Mbps (1 – 100000)',customScale:'Custom scale',customScaleHint:'In Gbps, e.g. 0.3 for a broadband plan, 40 for LAN',apply:'Apply',thRank:'Rank',thRatio:'Ratio',thBottleneck:'Bottleneck',thScore:'Score',lang:'语言 / Language',langHint:'Interface language, applies immediately',dur:'Test duration',dispAlgo:'Speed display',dispHint:'Affects live speed and live rank only, not the result',dispCum:'Cumulative',dispWin:'Window',dispEma:'EMA',dispRaw:'Instant',transport:'Transport',transportHint:'TCP only for now; UDP is planned (WebRTC / WebTransport)',appProto:'Application protocol',appProtoHint:'Fetch: streaming download, XHR upload; WebTransport planned',planned:'planned',durHint:'Seconds per direction (download and upload), DEMO included; longer is steadier but uses more data',bgAnim:'Background animation',bgHint:'Turn off to save power',bgStyle:'Background style',bgStyleHint:'Five styles; speed and direction follow the test',bgTunnel:'Hex Tunnel',bgScope:'Stream Scope',bgRain:'Data Rain',bgDiag:'Diagonal Shear',bgFractal:'Lightning',fps:'Frame rate',fpsHint:'Background frame rate; Auto follows the display refresh rate, 30 saves power',fpsAuto:'Auto',toastAnim:'Popup animation',toastHint:'Scale popups, jitter banner/flash, result badge; off = no popups (sound has its own switch)',unit:'Speed unit',unitHint:'Bits (carrier) / Bytes (file download), 1 Byte = 8 bit, values ÷8; records and scores unaffected',sound:'Sound',soundHint:'Click blip, milestone arpeggios, jitter alarm, result fanfare (WebAudio synth)',theme:'Theme',themeHint:'Cool (cyan/yellow) / Warm (orange/pink)',histRec:'History records',clearHint:'Delete local PB and all history, irreversible',clear:'Clear',resetCfg:'Reset settings',resetHint:'Scale 10G, sound on, cool theme, animations on (language kept)',reset:'Reset',on:'On',off:'Off',cool:'Cool',warm:'Warm',
  rateDesc:'Pick your line rate as the scale. Scoring uses the <b style="color:var(--fg)">attainment ratio</b> of the bottleneck direction (min of down/up): score = 100 + 50·log₁₀(ratio), 100%→100, 50%→85, 10%→50; excess jitter −6, stability below 70 −4. S+ sits at 91%, not 100% — Ethernet overhead caps real throughput near 94% of line rate, so 91% is already hugging the line.',
  runs:'runs',bottleneckMedian:'bottleneck median',recent5:'last 5',scale:'Scale',points:'pts',down:'download',up:'upload',
  vJitter:j=>`Jitter ${j}ms demoted the rank · fix stability first`,vCv:c=>`Stability ${c}/100 · mean is less trustworthy`,vGap:(side,l,g)=>`Bottleneck: ${side} · ${g} short of ${l}`,vTop:side=>`Legendary tier · bottleneck still ${side}`,
@@ -320,12 +345,17 @@ let CFG={...CFG_DEF},CFG_STORED={};try{CFG_STORED=JSON.parse(localStorage.getIte
 const cfgSave=()=>{try{localStorage.setItem('ost-r-cfg-v1',JSON.stringify(CFG))}catch{}};
 if(CFG.bgStyle=='stars')CFG.bgStyle='scope';scaleCustomMode=!!CFG.scaleCustom;
 if(CFG_STORED.v!==2){CFG.sound=true;CFG.v=2;cfgSave()}
-const scaleLab=()=>CFG.scale>=1000?(CFG.scale/1000)+'G':CFG.scale+'M';
+const labOf=v=>v>=1000?(v/1000)+'G':v+'M';
+const scales=()=>CFG.scaleMode=='asym'?{d:CFG.scaleDown,u:CFG.scaleUp}:{d:CFG.scale,u:CFG.scale};
+const curScale=()=>S.dir<0?scales().d:scales().u;
+const scaleLab=()=>CFG.scaleMode=='asym'?labOf(CFG.scaleDown)+'▼/'+labOf(CFG.scaleUp)+'▲':labOf(CFG.scale);
+const ratioOf=r=>Math.min(r.down/scales().d,r.up/scales().u);
 const TIER_DEF=[[.91,'S+','LEGENDARY','#fbbf24','98+'],[.76,'S','EPIC','#a78bfa','94+'],[.5,'A','RARE','#60a5fa','85+'],[.25,'B','UNCOMMON','#4ade80','70+'],[0,'C','COMMON','#9ca3af','<70']];
 const tiers=()=>TIER_DEF.map(([f,l,n,c,sc])=>({m:CFG.scale*f,f,l,n,c,sc}));
-const scoreOf=(b,r)=>{let sc=100+50*Math.log10(Math.max(b,0.01)/CFG.scale);
+const scoreRatio=(ratio,r)=>{let sc=100+50*Math.log10(Math.max(ratio,0.0001));
  if(r){if(r.jit>Math.max(2,r.ping*.5))sc-=6;if(r.cv>.15)sc-=4;else if(r.cv>.05)sc-=2}
  return Math.max(0,Math.min(100,Math.round(sc)))};
+const scoreOf=(b,r,sc)=>scoreRatio(Math.max(b,0.01)/(sc||CFG.scale),r);
 const stabScore=cv=>cv==null?null:Math.max(0,Math.min(100,Math.round(100-cv*200)));
 const tierOfScore=sc=>tiers()[sc>=98?0:sc>=94?1:sc>=85?2:sc>=70?3:4];
 const durFmt=mbps=>{const sec=800000/Math.max(mbps,.01);return sec<90?Math.round(sec)+'s':sec<5400?Math.round(sec/60)+'min':(sec/3600).toFixed(1)+'h'}; // 传 100GB
@@ -338,7 +368,7 @@ const devType=()=>{const ua=navigator.userAgent||'',touch=navigator.maxTouchPoin
  if(/iPad|Tablet/i.test(ua)||(touch&&Math.min(innerWidth,innerHeight)>=600&&/Macintosh/i.test(ua)))return'tablet';
  if(/Mobi|iPhone|Android/i.test(ua))return'phone';return'browser'};
 const DEV={phone:{c:'#38bdf8',n:'Phone'},tablet:{c:'#a78bfa',n:'Tablet'},browser:{c:'#fb7185',n:'Browser'}};
-function histPush(r){if(r.demo)return;const h=histLoad();h.push({at:r.at.toISOString(),down:r.down,up:r.up,ping:r.ping,jit:r.jit,cv:r.cv,dev:devType(),host:location.host,scale:r.scale,score:r.score,rank:r.rank});try{localStorage.setItem('ost-r-hist-v1',JSON.stringify(h.slice(-500)))}catch{}}
+function histPush(r){if(r.demo)return;const h=histLoad();h.push({at:r.at.toISOString(),down:r.down,up:r.up,ping:r.ping,jit:r.jit,cv:r.cv,dev:devType(),host:location.host,scale:r.scale,scaleDown:r.scaleDown,scaleUp:r.scaleUp,score:r.score,rank:r.rank});try{localStorage.setItem('ost-r-hist-v1',JSON.stringify(h.slice(-500)))}catch{}}
 const median=a=>{const b=[...a].sort((x,y)=>x-y);return b.length?b[Math.floor(b.length/2)]:0};
 function drawTrend(){const h=histLoad(),box=$('#trendBox');if(h.length<2){box.hidden=true;return}box.hidden=false;
  const bn=h.map(x=>Math.min(x.down,x.up)),recent=median(bn.slice(-5)),prev=median(bn.slice(-10,-5));
@@ -477,15 +507,38 @@ function frame(t){requestAnimationFrame(frame);if(!CFG.bg)return;if(CFG.fps!='au
 requestAnimationFrame(frame);
 
 /* ---------- 测速驱动：真实（XHR）与模拟 ---------- */
-function net(down){const B=Array(6).fill(0),P=Array(6).fill(0),xs=[];let on=true;
- const blob=down?null:new Blob([new ArrayBuffer(8<<20)]);
- const go=i=>{if(!on)return;const x=new XMLHttpRequest();let l=0;const pr=e=>{B[i]+=e.loaded-l;l=e.loaded};xs[i]=x;
+/* ---------- 传输驱动层 ----------
+   接口约定：每个驱动提供 open(down) -> Stream，Stream = { total():累计字节, abort() }
+   Stream 自行循环重连直到 abort；上层 net() 只负责 6 流聚合与速率换算。
+   扩展新协议（WebTransport 等）只需在 DRIVERS 注册一个 open 实现。 */
+const UP_BLOB=new Blob([new ArrayBuffer(8<<20)]);
+function xhrStream(down){let total=0,on=true,x=null;
+ const go=()=>{if(!on)return;x=new XMLHttpRequest();let l=0;
+  const pr=e=>{total+=e.loaded-l;l=e.loaded};
   if(down){x.open('GET','/downloading?n='+Math.random());x.responseType='arraybuffer';x.onprogress=pr}
   else{x.open('POST','/upload?n='+Math.random());x.upload.onprogress=pr}
-  x.onload=()=>go(i);x.onerror=()=>setTimeout(()=>go(i),300);x.send(blob)};
- for(let i=0;i<6;i++)setTimeout(go,i*80,i);
- return{drv:dt=>{const st=B.map((b,i)=>{const d=b-P[i];P[i]=b;return d*8/1e6/dt});return{mbps:st.reduce((a,b)=>a+b,0),st}},
-  stop:()=>{on=false;xs.forEach(x=>x&&x.abort())},bytes:()=>B.reduce((a,b)=>a+b,0)}}
+  x.onload=go;x.onerror=()=>setTimeout(go,300);x.send(down?null:UP_BLOB)};
+ go();return{total:()=>total,abort:()=>{on=false;x&&x.abort()}}}
+function fetchDownStream(){let total=0,on=true,ctl=null;
+ (async()=>{while(on){ctl=new AbortController();
+  try{const r=await fetch('/downloading?n='+Math.random(),{signal:ctl.signal,cache:'no-store'});
+   const rd=r.body.getReader();
+   for(;;){const{done,value}=await rd.read();if(done)break;total+=value.byteLength}}
+  catch(e){if(on)await sleep(300)}}})();
+ return{total:()=>total,abort:()=>{on=false;ctl&&ctl.abort()}}}
+const DRIVERS={
+ xhr:{open:down=>xhrStream(down)},
+ /* Fetch：下载流式逐块计数；上传流式请求体仅 Chromium 支持，暂回退 XHR */
+ fetch:{open:down=>down?fetchDownStream():xhrStream(false)},
+ /* webtransport:{open:down=>...} 规划中，服务端需 QUIC */
+};
+function net(down){const drv=DRIVERS[CFG.appProto]||DRIVERS.xhr;
+ const streams=[],P=Array(6).fill(0);let stopped=false;
+ for(let i=0;i<6;i++)setTimeout(()=>{if(!stopped)streams[i]=drv.open(down)},i*80);
+ return{drv:dt=>{const st=streams.map((sm,i)=>{const b=sm?sm.total():0,d=b-P[i];P[i]=b;return d*8/1e6/dt});
+   while(st.length<6)st.push(0);return{mbps:st.reduce((a,b)=>a+b,0),st}},
+  stop:()=>{stopped=true;streams.forEach(sm=>sm&&sm.abort())},
+  bytes:()=>streams.reduce((a,sm)=>a+(sm?sm.total():0),0)}}
 function sim(target){let acc=0,walk=1,eventUntil=0,eventF=1;
  const sf=Array.from({length:6},()=>.85+Math.random()*.3);
  return{drv:(dt,t)=>{
@@ -499,12 +552,14 @@ function sim(target){let acc=0,walk=1,eventUntil=0,eventF=1;
   const m=st.reduce((a,b)=>a+b,0);acc+=m*dt/8*1e6;return{mbps:m,st}},
   stop(){},bytes:()=>acc}}
 function sample(src,dur){return new Promise(res=>{const t0=performance.now();let l=t0,sum=0,n=0,peak=0,sm=0,lw=0;const hist=[],reach=new Set(),ch=[];let ev=0;S.ym=1;curve(ch,1);
- const vals=[],stSum=Array(6).fill(0);let stN=0;const iv=setInterval(()=>{const now=performance.now(),dt=(now-l)/1e3,t=(now-t0)/1e3;l=now;
+ const vals=[],stSum=Array(6).fill(0);let stN=0,acc=0,ema=0;const win=[[0,0]]; /* 速度显示算法：cum累计均值/win窗口均值/ema指数平滑/raw瞬时速率 */const iv=setInterval(()=>{const now=performance.now(),dt=(now-l)/1e3,t=(now-t0)/1e3;l=now;
   const{mbps,st}=src.drv(dt,t);S.mbps=mbps;S.st=st;peak=Math.max(peak,mbps);if(t>dur*.25){sum+=mbps*dt;n+=dt}
-  sm+=(mbps-sm)*.4;milestone(sm,reach);if(t>dur*.25){vals.push(mbps);st.forEach((v,i)=>stSum[i]+=v);stN++}setText($('#liveRank'),tierOfScore(scoreOf(sm)).l+' '+scoreOf(sm));ev+=(mbps-ev)*.3;ch.push(ev);curve(ch,dur*10);hist.push(mbps);if(hist.length>15)hist.shift();
+  acc+=mbps*dt;win.push([t,acc]);while(win.length>2&&win[1][0]<=t-1)win.shift();
+  ema+=(mbps-ema)*(1-Math.exp(-dt/.6));
+  const disp=CFG.dispMode=='win'?(acc-win[0][1])/Math.max(.01,t-win[0][0]):CFG.dispMode=='ema'?ema:CFG.dispMode=='raw'?mbps:acc/Math.max(.01,t);sm=disp;milestone(sm,reach);if(t>dur*.25){vals.push(mbps);st.forEach((v,i)=>stSum[i]+=v);stN++}const _ls=scoreOf(sm,null,curScale());setText($('#liveRank'),tierOfScore(_ls).l+' '+_ls);ev+=(mbps-ev)*.3;ch.push(ev);curve(ch,dur*10);hist.push(mbps);if(hist.length>15)hist.shift();
   if(t>2.5&&hist.length==15&&now-lw>3000){const mu=hist.reduce((a,b)=>a+b)/15,sd=Math.sqrt(hist.reduce((a,b)=>a+(b-mu)**2,0)/15);
    if(mu>0&&sd/mu>.35){lw=now;alarm(tr('throughput')+Math.round(sd/mu*100)+'%')}}
-  const[a,b]=fmt(mbps);setText($('#num'),a);setText($('#unit'),b);setText($('#p3'),fs(peak));$('#pb').style.transform=`scaleX(${Math.min(1,t/dur)})`;
+  const[a,b]=fmt(disp);setText($('#num'),a);setText($('#unit'),b);setText($('#p3'),fs(peak));$('#pb').style.transform=`scaleX(${Math.min(1,t/dur)})`;
   [...$('#st').children].forEach((e,i)=>e.style.transform=`scaleY(${Math.max(.07,S.sv[i])})`);
   if(t>=dur||S.abort){clearInterval(iv);src.stop();const mu=vals.length?vals.reduce((a,b)=>a+b)/vals.length:0,sd=vals.length?Math.sqrt(vals.reduce((a,b)=>a+(b-mu)**2,0)/vals.length):0;const tot=stSum.reduce((a,b)=>a+b,0);res({avg:n?sum/n:mbps,peak,ch,cv:mu?sd/mu:0,shares:tot?stSum.map(v=>v/tot):Array(6).fill(1/6)})}},100)})}
 async function pingTest(demo){const p=[];for(let i=0;i<10&&!S.abort;i++){const t=performance.now();
@@ -517,13 +572,15 @@ async function pingTest(demo){const p=[];for(let i=0;i<10&&!S.abort;i++){const t
 const tickLab=v=>{const byte=CFG.unit=='byte',x=byte?v/8:v,u=byte?['MB','GB']:['M','G'];
  return x>=1000?parseFloat((x/1000).toFixed(2))+u[1]+'+':parseFloat(x.toFixed(1))+u[0]+'+'};
 const miles=()=>[[.1,'#9ca3af'],[.25,'#4ade80'],[.5,'#60a5fa'],[.76,'#a78bfa'],[.91,'#fb923c'],[1,'#fbbf24']]
- .map(([f,c])=>({v:CFG.scale*f,t:tickLab(CFG.scale*f),s:tr('ratio')+' '+Math.round(f*100)+'%',c}));
+ .map(([f,c])=>({v:curScale()*f,t:tickLab(curScale()*f),s:tr('ratio')+' '+Math.round(f*100)+'%',c}));
 function restart(e){e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
-function toast(m){sfxMile(miles().findIndex(x=>x.v==m.v));const e=$('#toast');e.innerHTML=`<b>${m.t}</b><small>${m.s}</small>`;e.style.setProperty('--tc',m.c);restart(e);
- if(!CFG.animToast){clearTimeout(e._h);e._h=setTimeout(()=>e.classList.remove('go'),1800)}}
+function toast(m){sfxMile(miles().findIndex(x=>x.v==m.v));if(!CFG.animToast)return; // 关闭弹出提示：不再显示刻度弹窗
+ const e=$('#toast');e.innerHTML=`<b>${m.t}</b><small>${m.s}</small>`;e.style.setProperty('--tc',m.c);restart(e);
+}
 function milestone(sm,reach){let top;for(const m of miles())if(sm>=m.v&&!reach.has(m.v)){reach.add(m.v);top=m}if(top)toast(top)} // 一次跨多档只显示最高档
-function alarm(txt){sfxAlarm();const w=$('#warn');w.textContent='⚠ '+txt;restart($('#flash'));restart(w);navigator.vibrate&&navigator.vibrate(120);
- if(!CFG.animToast){clearTimeout(w._h);w._h=setTimeout(()=>w.classList.remove('go'),2400)}}
+function alarm(txt){sfxAlarm();if(!CFG.animToast)return; // 关闭弹出提示：不再显示抖动告警条/闪屏/震动
+ const w=$('#warn');w.textContent='⚠ '+txt;restart($('#flash'));restart(w);navigator.vibrate&&navigator.vibrate(120);
+}
 
 /* ---------- 传输曲线：EMA 平滑 + 二次贝塞尔中点插值 + 纵轴自适应（平滑跟随） ---------- */
 function synth(t){let v=0;return Array.from({length:100},(_,i)=>(v+=(t*Math.min(1,i/15)*(.9+.1*Math.sin(i/3))*(.9+Math.random()*.2)*(i>55&&i<63?.55:1)-v)*.35))}
@@ -608,34 +665,35 @@ async function run(demo){S.abort=false;show('test');$('#srv2').textContent=demo?
  $('#st').innerHTML='<i></i>'.repeat(6);$('#liveRank').textContent='';S.mbps=0;S.st.fill(0);
  setPhase('CONNECTING…','--dl');const pg=await pingTest(demo);if(S.abort)return end();$('#p2').textContent=pg.jit.toFixed(1)+' ms';
  const dur=CFG.dur||15;
- setPhase('ROUND 1/2  ▼ DOWNLOAD','--dl');S.dir=-1;const dsrc=demo?sim(18780):net(true);const d=await sample(dsrc,dur);const db=dsrc.bytes();
+ setPhase('ROUND 1/2  ▼ DOWNLOAD','--dl');S.dir=-1;const dsrc=demo?sim(scales().d*.94):net(true);const d=await sample(dsrc,dur);const db=dsrc.bytes();
  if(S.abort)return end();S.mbps=0;S.st.fill(0);await sleep(600);
- setPhase('ROUND 2/2  ▲ UPLOAD','--ul');S.dir=1;const usrc=demo?sim(9070):net(false);const u=await sample(usrc,dur);const ub=usrc.bytes();
+ setPhase('ROUND 2/2  ▲ UPLOAD','--ul');S.dir=1;const usrc=demo?sim(scales().u*.907):net(false);const u=await sample(usrc,dur);const ub=usrc.bytes();
  if(S.abort)return end();S.mbps=0;S.st.fill(0);
  if(!demo)fetch(`/result?ping=${pg.ms.toFixed(1)}&download=${d.avg.toFixed(2)}&upload=${u.avg.toFixed(2)}&downloadBytes=${Math.floor(db)}&uploadBytes=${Math.floor(ub)}`).catch(()=>{});
  showResult({down:d.avg,up:u.avg,ping:pg.ms,jit:pg.jit,dc:d.ch,uc:u.ch,cv:Math.max(d.cv,u.cv),dShares:d.shares,uShares:u.shares,demo})}
 function end(){S.dir=1;S.mbps=0;S.st.fill(0);show('lobby')}
 
 /* ---------- 结算：评级 / 成就 / 3D 卡 ---------- */
-function rank(r){return tierOfScore(scoreOf(Math.min(r.down,r.up),r))}
+function rank(r){return tierOfScore(scoreRatio(ratioOf(r),r))}
 const SPEED_CLASSES=[1000,2500,5000,10000,20000,40000,50000,100000];
 const speedClass=b=>{let lab='<1';for(const c of SPEED_CLASSES)if(b>=c)lab=String(c/1000);
  return b<1000?'<1 Gbps':lab+' Gbps+'};
 function achv(r){const b=Math.min(r.down,r.up),a=[speedClass(Math.max(r.down,r.up))],lo=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
- if(b>=CFG.scale*.91)a.push('LINE RATE');if(lo&&r.ping<1)a.push('LOOPBACK');if(r.jit<.5)a.push('ZERO JITTER');if(r.up>=r.down*.8)a.push('FULL DUPLEX');if(r.cv!=null&&r.cv<.05)a.push('ROCK STEADY');else if(r.cv>.15)a.push('WILD RIDE');return a}
-function verdict(r,t){const b=Math.min(r.down,r.up),side=r.down<r.up?tr('down'):tr('up'),all=tiers(),idx=all.findIndex(x=>x.l==t.l),next=idx>0?all[idx-1]:null;
+ if(ratioOf(r)>=.91)a.push('LINE RATE');if(lo&&r.ping<1)a.push('LOOPBACK');if(r.jit<.5)a.push('ZERO JITTER');if(r.up>=r.down*.8)a.push('FULL DUPLEX');if(r.cv!=null&&r.cv<.05)a.push('ROCK STEADY');else if(r.cv>.15)a.push('WILD RIDE');return a}
+function verdict(r,t){const sc=scales(),rd=r.down/sc.d,ru=r.up/sc.u,weakDown=rd<ru,
+ side=weakDown?tr('down'):tr('up'),all=tiers(),idx=all.findIndex(x=>x.l==t.l),next=idx>0?all[idx-1]:null;
  let head;
  if(r.jit>Math.max(2,r.ping*.5))head=tr('vJitter')(r.jit.toFixed(1));
  else if(r.cv>.15)head=tr('vCv')(stabScore(r.cv));
- else if(next)head=tr('vGap')(side,next.l,fs(next.m-b));
+ else if(next)head=tr('vGap')(side,next.l,fs(next.f*(weakDown?sc.d:sc.u)-(weakDown?r.down:r.up)));
  else head=tr('vTop')(side);
- return head+`<br>${tr('vScore')(scoreOf(b,r),scaleLab(),Math.round(b/CFG.scale*100))} · 100GB ▼${durFmt(r.down)} ▲${durFmt(r.up)}`}
+ return head+`<br>${tr('vScore')(scoreRatio(ratioOf(r),r),scaleLab(),Math.round(ratioOf(r)*100))} · 100GB ▼${durFmt(r.down)} ▲${durFmt(r.up)}`}
 let LAST;
 function showResult(r){r.at=new Date();LAST=r;S.dir=1;S.mbps=Math.min(r.down,r.up);const t=rank(r);show('result');document.body.style.setProperty('--c','var(--dl)');
- const c=$('#card');c.style.setProperty('--tc',t.c);$('#badge').textContent=t.l;$('#tn').textContent=t.n+' · '+scoreOf(Math.min(r.down,r.up),r)+' '+tr('points');
+ const c=$('#card');c.style.setProperty('--tc',t.c);$('#badge').textContent=t.l;$('#tn').textContent=t.n+' · '+scoreRatio(ratioOf(r),r)+' '+tr('points');
  $('#verdict').innerHTML=verdict(r,t);
  $('#sbars').innerHTML=[['▼',r.dShares,'--dl'],['▲',r.uShares,'--ul']].map(([a,sh,v])=>sh?`<div class="sbar"><span>${a}</span><div class="segs">${sh.map(x=>`<i class="${x<1/12?'weak':''}" style="flex:${Math.max(x,.01)};background:var(${v})" title="${Math.round(x*100)}%"></i>`).join('')}</div><span>${effStreams(sh).toFixed(1)}/6</span></div>`:'').join('');
- const _sd=streamDiag(r);$('#sdiag').textContent=_sd;$('#sdiag').style.display=_sd?'':'none';r.scale=CFG.scale;r.score=scoreOf(Math.min(r.down,r.up),r);r.rank=t.l;histPush(r);drawTrend();sfxResult(t.l);$('#r5').textContent=r.cv==null?'-':stabScore(r.cv)+' / 100';$('#demoMark').classList.toggle('on',!!r.demo);
+ const _sd=streamDiag(r);$('#sdiag').textContent=_sd;$('#sdiag').style.display=_sd?'':'none';r.scale=CFG.scale;r.scaleDown=scales().d;r.scaleUp=scales().u;r.score=scoreRatio(ratioOf(r),r);r.rank=t.l;histPush(r);drawTrend();sfxResult(t.l);$('#r5').textContent=r.cv==null?'-':stabScore(r.cv)+' / 100';$('#demoMark').classList.toggle('on',!!r.demo);
  $('#r1').textContent=fs(r.down);$('#r2').textContent=fs(r.up);$('#r3').textContent=r.ping.toFixed(1)+' ms';$('#r4').textContent=r.jit.toFixed(1)+' ms';
  [[r.dc,'#c1','--dl'],[r.uc,'#c2','--ul']].forEach(([h,id,v])=>{if(h)curve(h,h.length,$(id),Math.max(...h)*1.15,cs(v))});
  $('#ach').innerHTML=achv(r).map(a=>`<i>${a}</i>`).join('');$('#stamp').textContent=(r.demo?'DEMO · ':'')+fmtTime(r.at)+' · № '+serial(r);
@@ -669,6 +727,23 @@ function save(){const r=LAST,t=rank(r),c=document.createElement('canvas');c.widt
 
 /* ---------- 事件 ---------- */
 async function perm(){try{if(DeviceOrientationEvent?.requestPermission)await DeviceOrientationEvent.requestPermission()}catch{}}
+function syncOptSelects(){document.querySelectorAll('#tabGeneral .setRow').forEach(row=>{
+ const grp=[...row.children].find(e=>e.tagName=='DIV'&&e.querySelectorAll('button.switch').length>1);if(!grp)return;
+ grp.classList.add('optGroup');const btns=[...grp.querySelectorAll('button.switch')];
+ let drop=row.querySelector('.optDrop');
+ if(!drop){drop=document.createElement('div');drop.className='optDrop';
+  drop.innerHTML='<button class="optBtn"></button><div class="optMenu"></div>';row.appendChild(drop);
+  drop.querySelector('.optBtn').onclick=e=>{e.stopPropagation();
+   document.querySelectorAll('.optDrop.open').forEach(d=>{if(d!==drop)d.classList.remove('open')});
+   drop.classList.toggle('open')}}
+ const on=Math.max(0,btns.findIndex(b=>b.classList.contains('on')));
+ const ob=drop.querySelector('.optBtn');ob.textContent=btns[on].textContent.trim();
+ ob.disabled=row.classList.contains('dim');
+ drop.querySelector('.optMenu').innerHTML=btns.map((b,i)=>
+  `<button class="optItem${i==on?' on':''}" data-i="${i}"${b.disabled?' disabled':''}>${b.textContent.trim()}</button>`).join('');
+ drop.querySelectorAll('.optItem').forEach(it=>it.onclick=()=>{drop.classList.remove('open');
+  const b=btns[+it.dataset.i];if(b&&!b.disabled)b.click()})})}
+document.addEventListener('click',()=>document.querySelectorAll('.optDrop.open').forEach(d=>d.classList.remove('open')));
 function applyCfg(){soundOn=CFG.sound;document.body.dataset.theme=CFG.theme;
  document.documentElement.lang=CFG.lang=='zh'?'zh-CN':'en';
  document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=tr(e.dataset.i18n));
@@ -685,17 +760,25 @@ function applyCfg(){soundOn=CFG.sound;document.body.dataset.theme=CFG.theme;
  $('#bgStyleRow').classList.toggle('dim',!CFG.bg);$('#fpsRow').classList.toggle('dim',!CFG.bg);
  document.body.classList.toggle('noToastAnim',!CFG.animToast);
  const taBtn=$('#setToastAnim');taBtn.textContent=CFG.animToast?tr('on'):tr('off');taBtn.classList.toggle('on',CFG.animToast);
+ document.querySelectorAll('[data-scalemode]').forEach(b=>b.classList.toggle('on',b.dataset.scalemode==CFG.scaleMode));
+ $('#symBox').style.display=CFG.scaleMode=='asym'?'none':'';$('#asymBox').style.display=CFG.scaleMode=='asym'?'':'none';
+ const pairs=['1000/100','1000/50','500/50','2000/200'],curPair=CFG.scaleDown+'/'+CFG.scaleUp;
+ document.querySelectorAll('#pairPreset button[data-pair]:not([data-pair="custom"])').forEach(b=>b.classList.toggle('on',!CFG.scalePairCustom&&b.dataset.pair==curPair));
+ $('#pairCustomTag').classList.toggle('on',!!CFG.scalePairCustom||!pairs.includes(curPair));
+ if(CFG.scalePairCustom||!pairs.includes(curPair)){$('#cfgDown').value=CFG.scaleDown;$('#cfgUp').value=CFG.scaleUp}
  const presets=[1000,2500,5000,10000,25000,100000],isCustom=scaleCustomMode||!presets.includes(CFG.scale);
  $('#scaleCustomTag').classList.toggle('on',isCustom);
  if(isCustom)$('#cfgCustom').value=CFG.scale/1000;
- $('#cfgLine').textContent=tr('scale')+' '+scaleLab()+' · S+ ≥ '+fs(CFG.scale*.91);
+ $('#pScale').textContent=CFG.scaleMode=='asym'?CFG.scaleDown+'/'+CFG.scaleUp:labOf(CFG.scale);
+ $('#cfgLine').textContent=tr('scale')+' '+scaleLab()+' · S+ ≥ '+(CFG.scaleMode=='asym'?'▼'+fs(CFG.scaleDown*.91)+' ▲'+fs(CFG.scaleUp*.91):fs(CFG.scale*.91));
  document.querySelectorAll('#scalePreset button[data-scale]:not([data-scale="custom"])').forEach(b=>b.classList.toggle('on',!scaleCustomMode&&+b.dataset.scale==CFG.scale));
- $('#tierBody').innerHTML=tiers().map(t=>`<tr><td style="color:${t.c};font-weight:900">${t.l} ${t.n}</td><td>${t.f?Math.round(t.f*100)+'%+':'<25%'}</td><td>${t.m?fs(t.m)+'+':'-'}</td><td>${t.sc}</td></tr>`).join('');
+ $('#tierBody').innerHTML=tiers().map(t=>`<tr><td style="color:${t.c};font-weight:900">${t.l} ${t.n}</td><td>${t.f?Math.round(t.f*100)+'%+':'<25%'}</td><td>${t.f?(CFG.scaleMode=='asym'?'▼'+fs(scales().d*t.f)+' ▲'+fs(scales().u*t.f):fs(t.m)+'+'):'-'}</td><td>${t.sc}</td></tr>`).join('');
  const ss=$('#setSound');ss.textContent=CFG.sound?tr('on'):tr('off');ss.classList.toggle('on',CFG.sound);
- const st=$('#setTheme');st.textContent=CFG.theme=='cool'?tr('cool'):tr('warm');st.classList.toggle('on',CFG.theme=='warm');
+ document.querySelectorAll('[data-themeopt]').forEach(b=>b.classList.toggle('on',b.dataset.themeopt==CFG.theme));
  $('#dataCount').textContent=tr('dataCount')(histLoad().length,!!pbLoad());
  document.querySelectorAll('[data-unit]').forEach(b=>b.classList.toggle('on',b.dataset.unit==CFG.unit));
- $('#unit').textContent=CFG.unit=='byte'?'MB/s':'Mbps';pbLobby();drawTrend()}
+ document.querySelectorAll('[data-disp]').forEach(b=>b.classList.toggle('on',b.dataset.disp==(CFG.dispMode||'cum')));
+ $('#unit').textContent=CFG.unit=='byte'?'MB/s':'Mbps';syncOptSelects();pbLobby();drawTrend()}
 $('#srv').textContent=location.host;applyCfg();pbLobby();drawTrend();
 addEventListener('resize',()=>{drawTrend();if($('#history').classList.contains('on'))drawScatter()});
 $('#histBtn').onclick=openHistory;
@@ -725,7 +808,7 @@ $('#hTable').onclick=e=>{const i=e.target.dataset&&e.target.dataset.del;if(i==nu
  c.addEventListener('dblclick',()=>{H.zoom=null;drawScatter()})})();
 $('#go').onclick=async()=>{await perm();run(false)};
 $('#demo').onclick=async()=>{await perm();run(true)};
-$('#prev').onclick=async()=>{await perm();showResult({down:18780,up:9070,ping:.4,jit:.1,dc:synth(18780),uc:synth(9070),cv:.032,demo:true,dShares:[.19,.18,.07,.19,.18,.19],uShares:[.17,.17,.16,.17,.16,.17]})};
+$('#prev').onclick=async()=>{await perm();showResult({down:scales().d*.94,up:scales().u*.907,ping:.4,jit:.1,dc:synth(scales().d*.94),uc:synth(scales().u*.907),cv:.032,demo:true,dShares:[.19,.18,.07,.19,.18,.19],uShares:[.17,.17,.16,.17,.16,.17]})};
 $('#abort').onclick=()=>{S.abort=true};
 $('#again').onclick=()=>show('lobby');
 $('#save').onclick=save;
@@ -737,11 +820,19 @@ $('#setBack').onclick=()=>{show('lobby');drawTrend()};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('[data-tab]').forEach(o=>o.classList.toggle('on',o==b));
  document.querySelectorAll('.tabPage').forEach(pg=>pg.classList.toggle('on',pg.id==b.dataset.tab))});
+document.querySelectorAll('[data-scalemode]').forEach(b=>b.onclick=()=>{CFG.scaleMode=b.dataset.scalemode;cfgSave();applyCfg()});
+document.querySelectorAll('#pairPreset button[data-pair]:not([data-pair="custom"])').forEach(b=>b.onclick=()=>{const[d,u]=b.dataset.pair.split('/').map(Number);CFG.scaleDown=d;CFG.scaleUp=u;CFG.scalePairCustom=false;cfgSave();applyCfg()});
+$('#pairCustomTag').onclick=()=>{CFG.scalePairCustom=true;cfgSave();applyCfg();$('#cfgDown').focus();$('#cfgDown').select()};
+$('#cfgPairBtn').onclick=()=>{const d=parseFloat($('#cfgDown').value),u=parseFloat($('#cfgUp').value);
+ if(!(d>=1&&d<=100000&&u>=1&&u<=100000))return alert(tr('pairAlert'));
+ CFG.scaleDown=Math.round(d);CFG.scaleUp=Math.round(u);CFG.scalePairCustom=true;cfgSave();applyCfg()};
 document.querySelectorAll('#scalePreset button[data-scale]:not([data-scale="custom"])').forEach(b=>b.onclick=()=>{scaleCustomMode=false;CFG.scaleCustom=false;CFG.scale=+b.dataset.scale;cfgSave();applyCfg()});
 $('#scaleCustomTag').onclick=()=>{scaleCustomMode=true;applyCfg();$('#cfgCustom').focus();$('#cfgCustom').select()};
 $('#cfgCustomBtn').onclick=()=>{const v=parseFloat($('#cfgCustom').value);
  if(!(v>0&&v<=1000))return alert(tr('customAlert'));
  scaleCustomMode=true;CFG.scaleCustom=true;CFG.scale=Math.round(v*1000);cfgSave();applyCfg()};
+document.querySelectorAll('[data-appproto]').forEach(b=>b.onclick=()=>{CFG.appProto=b.dataset.appproto;cfgSave();applyCfg()});
+document.querySelectorAll('[data-disp]').forEach(b=>b.onclick=()=>{CFG.dispMode=b.dataset.disp;cfgSave();applyCfg()});
 document.querySelectorAll('[data-unit]').forEach(b=>b.onclick=()=>{CFG.unit=b.dataset.unit;cfgSave();applyCfg();
  if($('#history').classList.contains('on')){drawScatter();renderTable()}});
 document.querySelectorAll('[data-transport]:not([disabled])').forEach(b=>b.onclick=()=>{CFG.transport=b.dataset.transport;cfgSave();applyCfg()});
@@ -756,7 +847,7 @@ $('#setToastAnim').onclick=()=>{CFG.animToast=!CFG.animToast;cfgSave();applyCfg(
 document.addEventListener('click',e=>{const b=e.target.closest('button');
  if(!b||b.disabled||b.id=='setSound')return;sfxClick()},true); // 与音效设置联动，关音效则无点击音
 $('#setSound').onclick=()=>{CFG.sound=!CFG.sound;cfgSave();applyCfg();if(CFG.sound)sfxMile(3)};
-$('#setTheme').onclick=()=>{CFG.theme=CFG.theme=='cool'?'warm':'cool';cfgSave();applyCfg()};
+document.querySelectorAll('[data-themeopt]').forEach(b=>b.onclick=()=>{CFG.theme=b.dataset.themeopt;cfgSave();applyCfg()});
 $('#clearHist').onclick=()=>{if(!confirm(tr('clearConfirm')))return;try{localStorage.removeItem('ost-r-hist-v1');localStorage.removeItem('ost-r-pb-v1')}catch{}pbLobby();drawTrend()};
 $('#setCsv').onclick=()=>$('#hCsv').click();
 $('#setClear').onclick=()=>$('#clearHist').click();
