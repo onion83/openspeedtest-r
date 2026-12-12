@@ -41,23 +41,65 @@
 
 以上截图由维护者提供，测试目标为 `localhost` / `127.0.0.1`，属于本机回环测试，展示程序运行效果，不代表物理网卡或外部链路吞吐。两组截图也不构成相同条件下的性能对照。客户端为配套独立程序，不包含在本仓库的服务端构建中。
 
-## 快速开始
+## 快速体验
 
-在项目根目录使用支持 Rust 2024 edition 的工具链构建：
+### 方式一：Docker（推荐，开箱即用）
+
+使用 GHCR 上预构建的镜像，支持 `amd64` 与 `arm64`：
+
+```sh
+docker run -d --name openspeedtest-r -p 3000:3000 \
+  ghcr.io/onion83/openspeedtest-r:latest
+```
+
+浏览器打开 `http://服务器IP:3000/` 开始测速。切换经典界面可在镜像名后追加参数：
+
+```sh
+docker run -d --name openspeedtest-r -p 3000:3000 \
+  ghcr.io/onion83/openspeedtest-r:latest --webui openspeedtest
+```
+
+停止并删除：`docker rm -f openspeedtest-r`。镜像基于 `scratch`，只含一个静态链接的可执行文件，无 shell、无额外依赖。
+
+### 方式二：二进制（自己的机器上直接运行）
+
+从 [Releases](https://github.com/onion83/openspeedtest-r/releases) 下载对应平台的压缩包，解压后运行：
+
+```sh
+# Linux / macOS（amd64 示例，按实际平台选择包名）
+tar xzf openspeedtest-r-v*-linux-amd64.tar.gz
+./openspeedtest-r
+
+# Windows（PowerShell，通配符需先解析出具体文件名）
+$zip = Get-ChildItem openspeedtest-r-v*-windows-amd64.zip | Select-Object -First 1
+Expand-Archive $zip.FullName -DestinationPath ./ost-r -Force
+.\ost-r\openspeedtest-r.exe
+```
+
+也可从源码构建（需 Rust 2024 edition 工具链）：
 
 ```sh
 cargo build --release
 ./target/release/openspeedtest-r
 ```
 
-在浏览器打开 `http://服务器IP:3000/`，点击开始测速。如果端口被占用，以启动日志中实际绑定的端口为准。
+### 访问与通用说明
 
-- 本机访问示例：`http://127.0.0.1:3000/`。
-- IPv6 地址需要方括号，例如 `http://[::1]:3000/`。
-- 程序监听 `[::]`；是否同时接受 IPv4 取决于操作系统的双栈套接字行为。
-- 目前没有命令行参数或运行时配置文件；端口范围和线程数写在 Rust 源码中。
+- 本机访问 `http://127.0.0.1:3000/`；局域网访问 `http://服务器IP:3000/`；IPv6 地址需加方括号，如 `http://[::1]:3000/`。
+- 端口被占用时程序会自动尝试 3000–3009，以启动日志中实际绑定的端口为准。
+- 服务监听所有网络接口（IPv4/IPv6 双栈）；Windows 上已显式关闭 `IPV6_V6ONLY`，局域网 IPv4 接口可正常访问。
+- 默认界面为 `arena`（游戏化风格）；追加 `--webui openspeedtest` 可切换到经典界面。
+- 程序统计在进程内保存，重启即清零。
 
-Release 构建完成后可单独复制可执行文件到匹配的操作系统和架构运行。完整部署步骤、URL 参数及容器说明见 [使用指南](docs/usage.md)。
+### 性能区别
+
+部署形态与操作系统都会影响测速结果，选择时请参考：
+
+- **二进制 vs Docker**：本机直接运行二进制少一层容器网络转发，通常延迟略低、吞吐略高；Docker 使用默认 bridge 网络时经 NAT 转发，会有额外开销。追求极限性能时可以给容器使用 `--network host`（仅 Linux），绕过 NAT。本项目镜像是 `scratch` + 静态二进制，容器自身开销很小，差异主要来自网络模式。
+- **Linux vs Windows**：服务端使用 Tokio，在 Linux 上基于 epoll、在 Windows 上基于 IOCP。高并发、低延迟的 socket 负载下 Linux 通常有一定优势，这是平台 I/O 模型的固有差异，并非程序 bug；Windows 版通过显式双栈绑定修复了局域网访问问题，但吞吐差距仍可能存在。Windows 防火墙也可能影响局域网入站连接，如遇连接失败请先检查入站规则。
+- **测速结果的含义**：浏览器测速受前端并发连接数、客户端系统与网络路径共同影响；终端客户端 `openspeedtest-r-client` 可摆脱浏览器并发限制，更适合评估高带宽（如 100G）链路。本机回环（localhost）结果不代表物理网卡或外部链路吞吐。
+
+更多部署细节、URL 参数与反向代理配置见 [使用指南](docs/usage.md)。
 
 ## 实现与测量边界
 
