@@ -10,6 +10,7 @@ use bytes::Bytes;
 use futures::{StreamExt};
 use rust_embed::RustEmbed;
 use std::net::SocketAddr;
+use socket2::{Domain, Protocol, Socket, Type};
 use std::sync::LazyLock;
 use axum::extract::{ConnectInfo, Query};
 use axum::http::HeaderMap; // 🔥 新增
@@ -397,6 +398,32 @@ fn print_banner() {
     "#);
 }
 
+// Windows 上 IPv6 socket 默认 IPV6_V6ONLY=1，仅绑定 [::] 会导致
+// 所有 IPv4 接口（含局域网地址）无法访问；显式关闭 V6ONLY 启用双栈。
+fn bind_dual_stack(port: u16) -> std::io::Result<tokio::net::TcpListener> {
+    let socket = Socket::new(Domain::IPV6, Type::STREAM, Some(Protocol::TCP))?;
+    socket.set_only_v6(false)?;
+    let addr: SocketAddr = format!("[::]:{}", port).parse().unwrap();
+    socket.bind(&addr.into())?;
+    socket.listen(1024)?;
+    let std_listener: std::net::TcpListener = socket.into();
+    std_listener.set_nonblocking(true)?;
+    tokio::net::TcpListener::from_std(std_listener)
+}
+
+// 优先双栈；IPv6 不可用时回退到 IPv4 通配地址，保证各网络接口可访问。
+async fn bind_listener(port: u16) -> std::io::Result<(tokio::net::TcpListener, SocketAddr)> {
+    let v6_addr: SocketAddr = format!("[::]:{}", port).parse().unwrap();
+    match bind_dual_stack(port) {
+        Ok(listener) => Ok((listener, v6_addr)),
+        Err(_) => {
+            let v4_addr: SocketAddr = format!("0.0.0.0:{}", port).parse().unwrap();
+            let listener = tokio::net::TcpListener::bind(v4_addr).await?;
+            Ok((listener, v4_addr))
+        }
+    }
+}
+
 #[tokio::main(flavor = "multi_thread", worker_threads = 8)]
 async fn main() {
     let ui = parse_webui();
@@ -413,11 +440,10 @@ async fn main() {
     let mut bound_addr = None;
 
     for port in START_PORT..=END_PORT {
-        let addr: SocketAddr = format!("[::]:{}", port).parse().unwrap();
         print!("🔍 尝试绑定端口 {} ... ", port);
 
-        match tokio::net::TcpListener::bind(addr).await {
-            Ok(l) => {
+        match bind_listener(port).await {
+            Ok((l, addr)) => {
                 println!("✅ 成功");
                 listener = Some(l);
                 bound_addr = Some(addr);
@@ -452,7 +478,7 @@ async fn main() {
 
 
     let addr = bound_addr.unwrap();
-    println!("\n✅ 服务启动成功（IPv4+IPv6）：http://{}/", addr);
+    println!("\n✅ 服务启动成功（监听所有网络接口）：http://localhost:{}/", addr.port());
 
     axum::serve(listener, app)
         .await
