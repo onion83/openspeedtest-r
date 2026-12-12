@@ -76,3 +76,14 @@ Chromium 支持），Fetch 实测快于 XHR，本身就会拉开上下行差距�
 4. 若服务端 CPU 先满：考虑 SO_REUSEPORT 多监听 + 多 runtime、
    或 io_uring 接收；若链路本身不对称（iperf3 同样差距），
    查 NIC offload（TSO/GRO/checksum）、交换机端口、线缆。
+
+## 第二轮（请求粒度对齐）
+
+- 服务端下载：30 MB → 256 MB/请求，块 128 KB → 1 MB；
+- arena 上传 Blob：8 MB → 64 MB（XHR 停等式重连的气泡摊薄）；
+- 配套客户端 CHUNK_SIZE：2 MB → 32 MB（client 仓同名分支）。
+
+loopback 复测（变体A 服务端 + 32 MB 客户端）：
+全双工上行 19,274 / 下行 8,607 Mbps；tx-only 41,473–44,225；
+rx-only 20,510。loopback 同机 CPU 争抢下差距已反转，说明
+请求粒度是主因之一；分机局域网仍待实测确认量级。

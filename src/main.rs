@@ -15,7 +15,7 @@ use axum::extract::{ConnectInfo, Query};
 use axum::http::HeaderMap; // 🔥 新增
 use std::sync::atomic::{AtomicU64, Ordering}; // 🔥 新增
 
-static ZERO_BLOCK: LazyLock<Bytes> = LazyLock::new(|| Bytes::from_static(&[0u8; 128 * 1024]));
+static ZERO_BLOCK: LazyLock<Bytes> = LazyLock::new(|| Bytes::from_static(&[0u8; 1024 * 1024]));
 
 // 🔥 全局计数器
 static TEST_COUNT: AtomicU64 = AtomicU64::new(0);           // 累计测试次数
@@ -90,8 +90,8 @@ async fn static_handler(Path(path): Path<String>) -> impl IntoResponse {
 }
 // --- /download: 流式随机数据输出 ---
 async fn download_handler() -> impl IntoResponse {
-    const TOTAL_SIZE: usize = 30 * 1024 * 1024; // 30 MB
-    const CHUNK_SIZE: usize = 128 * 1024; // 128 KB per chunk
+    const TOTAL_SIZE: usize = 256 * 1024 * 1024; // 256 MB：减少重连碎片，客户端主动断开
+    const CHUNK_SIZE: usize = 1024 * 1024; // 1 MB per chunk
     const NUM_CHUNKS: usize = TOTAL_SIZE / CHUNK_SIZE;
 
     let stream = futures::stream::repeat_with(|| Ok::<_, std::io::Error>(ZERO_BLOCK.clone()))
