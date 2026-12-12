@@ -21,7 +21,7 @@ bytes = "1.10.1"
 if-addrs = "0.14"
 chrono = "0.4"
 [target.'cfg(target_os = "linux")'.dependencies]
-tikv-jemallocator = "0.7"
+tikv-jemallocator = "0.8"
 
 #tokio-stream = "0.1"
 #socket2 = "0.6.1"
