@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OPENSPEEDTEST-R · GAME UI</title>
+<style>
+:root{--bg:#0b1118;--panel:#121b26;--fg:#e6f1ff;--mut:#7c8da3;--dl:#22d3ee;--ul:#fbbf24;color-scheme:dark}
+body[data-theme=warm]{--bg:#16081c;--panel:#22102b;--fg:#ffeede;--mut:#a888a8;--dl:#ff7a1a;--ul:#ff3ea5}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden}
+#bg{position:fixed;inset:0;width:100%;height:100%}
+main{position:relative;height:100dvh;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);display:flex;flex-direction:column}
+section{display:none;flex:1;flex-direction:column;min-height:0}
+section.on{display:flex}
+.top{display:flex;justify-content:space-between;padding:10px 0;color:var(--mut);font-size:12px}
+.live{color:var(--dl)}
+.sp{flex:1}
+h1{margin:0;font:700 clamp(26px,9vw,40px)/1.1 ui-monospace,monospace;letter-spacing:.04em}
+h1 small{display:block;color:var(--mut);font-size:12px;letter-spacing:.3em;font-weight:400;margin-top:8px}
+.btn{min-height:52px;border:1px solid var(--c,var(--dl));background:#0006;color:var(--c,var(--dl));font:700 16px ui-monospace,monospace;letter-spacing:.2em;width:100%;
+ clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+.btn.pri{background:var(--c,var(--dl));color:var(--bg)}
+.row{display:flex;gap:10px;margin-top:10px}
+.phase{font-size:12px;letter-spacing:.2em;color:var(--c)}
+.bar{height:4px;background:#ffffff1a;margin:8px 0}
+.bar i{display:block;height:100%;width:100%;background:var(--c);transform:scaleX(0);transform-origin:left;will-change:transform}
+.big{font:700 clamp(56px,22vw,96px)/1 ui-monospace,monospace;font-variant-numeric:tabular-nums;text-align:center;color:var(--c);text-shadow:0 0 24px color-mix(in srgb,var(--c) 50%,transparent)}
+.unit{text-align:center;color:var(--mut);letter-spacing:.3em}
+.mini{display:flex;justify-content:space-between;margin:12px 0;padding:10px 12px;background:#0008;border:1px solid #ffffff14;font-size:12px}
+.mini b{color:var(--fg)}
+@media(max-width:899px){.mini{margin-top:128px}.big,.unit{transform:translateY(32px)}#toast{top:calc(40% + 208px)}} /* 手机视图：Ping/Jitter/Peak 下移，避开圆心提示 */
+.cur{display:block;width:100%;height:64px;margin-bottom:6px}
+.st{display:flex;gap:4px;height:28px;align-items:flex-end;margin-bottom:12px}
+.st i{flex:1;background:var(--c);opacity:.8;height:28px;transform:scaleY(.07);transform-origin:bottom;will-change:transform}
+/* 结算卡 */
+.stage{flex:1;display:grid;place-items:center;perspective:800px;min-height:0}
+.card{position:relative;width:min(86vw,340px);aspect-ratio:9/16;max-height:100%;padding:20px;background:linear-gradient(160deg,var(--panel),#000);border:2px solid var(--tc);
+ transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .08s linear;transform-style:preserve-3d;overflow:hidden;
+ box-shadow:0 0 40px color-mix(in srgb,var(--tc) 35%,transparent);display:flex;flex-direction:column;text-align:center}
+.card::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:color-dodge;
+ background:linear-gradient(115deg,transparent 35%,#fff7 50%,transparent 65%) calc(50% + var(--sx,0)*1%) 0/260% 100%}
+.cap{color:var(--mut);font-size:11px;letter-spacing:.3em}
+.cc{display:block;width:100%;height:28px;margin:2px 0 4px}
+.badge{font:900 clamp(60px,20vw,92px)/1 ui-monospace,monospace;color:var(--tc);text-shadow:0 0 30px var(--tc);margin:6px 0 0;transform:translateZ(40px);animation:slam .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes slam{from{transform:translateZ(40px) scale(2.5);opacity:0}}
+.tn{color:var(--tc);letter-spacing:.4em;font-weight:700;margin-bottom:14px}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #ffffff14;font-size:15px}
+.kv span{color:var(--mut)}
+.ach{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.ach i:first-child{background:var(--tc);color:#000;font-weight:900}
+.ach i{font-style:normal;font-size:10px;letter-spacing:.1em;border:1px solid var(--tc);color:var(--tc);padding:3px 6px}
+.verdict{color:var(--fg);opacity:.85;font-size:12px;line-height:1.7;margin:-6px 0 10px;min-height:40px}
+.kv2{display:flex;gap:14px}.kv2 .kv{flex:1}
+.pbRibbon{position:absolute;top:22px;right:-38px;transform:rotate(35deg);background:var(--tc);color:#000;font-weight:900;font-size:12px;letter-spacing:.15em;padding:5px 44px;display:none;z-index:2}
+.pbRibbon.on{display:block}
+.demoMark{position:absolute;inset:0;display:none;place-items:center;font:900 64px ui-monospace,monospace;letter-spacing:.2em;color:#fff;opacity:.10;transform:rotate(-24deg);pointer-events:none;z-index:2}
+.demoMark.on{display:grid}
+.phaserow{display:flex;justify-content:space-between;align-items:baseline}
+#liveRank{color:var(--c);font-weight:900;font-size:18px;text-shadow:0 0 14px var(--c)}
+#result .btn{font-size:13px;letter-spacing:.06em}
+.trend{margin-top:18px;text-align:left}
+.trendHead{display:flex;justify-content:space-between;color:var(--mut);font-size:11px;letter-spacing:.15em;margin-bottom:6px}
+.trendHead button{background:none;border:0;color:var(--mut);font:inherit;cursor:pointer;padding:0}
+#spark{display:block;width:100%;height:48px;background:#0008;border:1px solid #ffffff14}
+.sbars{margin:8px 0 2px;text-align:left}
+.sbar{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:10px;color:var(--mut)}
+.sbar .segs{flex:1;display:flex;gap:2px;height:8px}
+.sbar .segs i{display:block;height:100%;opacity:.9}
+.sbar .segs i.weak{background:#ff3b3b!important}
+.sdiag{color:var(--mut);font-size:11px;text-align:center;margin-top:4px}
+.chip{background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);font:700 13px ui-monospace,monospace;padding:6px 8px;cursor:pointer}
+.chip.on{color:var(--fg);border-bottom-color:var(--dl)}
+.hCtl{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0 10px}
+.hCtl .sep{width:1px;height:18px;background:#ffffff2a;margin:0 6px}
+.scatterWrap{position:relative;background:#0008;border:1px solid #ffffff14}
+#scatter{display:block;width:100%;height:min(44dvh,420px);touch-action:none;cursor:crosshair}
+#tip{position:absolute;pointer-events:none;background:#000e;border:1px solid #ffffff3a;padding:6px 9px;font-size:11px;line-height:1.6;display:none;z-index:3;white-space:nowrap}
+.legend{display:flex;gap:18px;justify-content:center;color:var(--mut);font-size:12px;padding:8px 0 2px;flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.hTable{flex:1;overflow:auto;margin-top:8px;min-height:0}
+.hRow{display:grid;grid-template-columns:118px 62px 1fr 1fr 110px 30px;gap:8px;padding:8px 4px;border-bottom:1px solid #ffffff12;font-size:12px;align-items:center;font-variant-numeric:tabular-nums}
+.hRow.head{color:var(--mut);position:sticky;top:0;background:var(--bg)}
+.hRow .del{background:none;border:0;color:var(--mut);cursor:pointer;font-size:14px;padding:2px}
+.hEmpty{color:var(--mut);text-align:center;padding:28px 12px;line-height:2}
+#lobby .row{flex-wrap:wrap}#lobby .row .btn{flex:1 1 28%;font-size:13px;letter-spacing:.08em}
+@media(max-width:640px){.hRow{grid-template-columns:98px 50px 1fr 1fr 26px}.hHost{display:none}}
+.tabs{display:flex;gap:2px;border-bottom:1px solid #ffffff22;margin:10px 0 16px}
+.tabs .chip{font-size:14px;padding:9px 14px}
+.tabPage{display:none;overflow:auto;min-height:0}
+.tabPage.on{display:block}
+.setRow{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 2px;border-bottom:1px solid #ffffff12}
+.setRow small{display:block;color:var(--mut);margin-top:3px;line-height:1.6}
+.preset{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.preset button{min-height:46px;padding:0 18px;background:#0008;border:1px solid #ffffff2a;color:var(--fg);font:700 15px ui-monospace,monospace;cursor:pointer}
+.preset button.on{border-color:var(--dl);color:var(--dl);box-shadow:0 0 14px #22d3ee44}
+.switch{min-width:74px;min-height:40px;background:#0008;border:1px solid #ffffff2a;color:var(--mut);font:700 13px ui-monospace,monospace;cursor:pointer}
+.switch.on{border-color:var(--dl);color:var(--dl)}
+.switch:disabled{opacity:.3;pointer-events:none}.setRow.dim{opacity:.45}
+.optDrop{display:none;position:relative}
+.optBtn{min-width:140px;min-height:40px;background:#0008;border:1px solid #ffffff2a;color:var(--fg);font:700 13px ui-monospace,monospace;padding:0 28px 0 12px;text-align:left;cursor:pointer;position:relative}
+.optBtn::after{content:'▾';position:absolute;right:10px;color:var(--dl)}
+.optBtn:disabled{opacity:.35;pointer-events:none}
+.optMenu{display:none;position:absolute;right:0;top:calc(100% + 4px);min-width:160px;background:var(--panel);border:1px solid #ffffff2a;box-shadow:0 12px 32px #000a;z-index:20;padding:4px}
+.optDrop.open .optMenu{display:block}
+.optItem{display:block;width:100%;min-height:38px;background:none;border:0;color:var(--mut);font:700 13px ui-monospace,monospace;text-align:left;padding:0 12px;cursor:pointer}
+.optItem.on{color:var(--dl);background:#ffffff10}
+.optItem:disabled{opacity:.3;pointer-events:none}
+@media(max-width:640px){.optGroup{display:none!important}.optDrop{display:block}} /* 窄屏：通用选项退化为自绘下拉框 */
+.tierTbl{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
+.tierTbl td,.tierTbl th{padding:8px 6px;border-bottom:1px solid #ffffff12;text-align:left;font-size:13px}
+.tierTbl th{color:var(--mut);font-weight:400}
+.setInput{background:#0008;border:1px solid #ffffff2a;color:var(--fg);font:700 15px ui-monospace,monospace;padding:10px;width:110px}
+.lobbyWrap,.testWrap{flex:1;display:flex;flex-direction:column;min-height:0}
+.testLeft,.testRight{display:flex;flex-direction:column;flex:1;min-height:0}
+.lobbyWrap>div:first-child{flex:1;display:flex;flex-direction:column;justify-content:center}
+@media(min-width:760px){main{max-width:640px;margin:0 auto;width:100%}.card{width:380px}}
+/* 桌面横屏双栏 */
+@media(min-width:900px) and (orientation:landscape){
+ main{max-width:1180px}
+ .lobbyWrap{display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center}
+ .lobbyWrap .sp{display:none}
+ .lobbyWrap .foot{padding:0}
+ h1{font-size:56px}
+ .testWrap{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+ .testWrap .sp{display:none}
+ .big{font-size:120px;text-align:left}.unit{text-align:left}
+ .cur{height:220px}.st{height:64px}
+ #result.on{display:grid;grid-template-columns:1fr 280px;grid-template-rows:auto 1fr;column-gap:40px}
+ #result .top{grid-column:1/-1}
+ #result .foot{align-self:center}
+ #result .foot .row{flex-direction:column}
+ .card{width:400px}
+}
+.stamp{margin-top:10px;color:var(--mut);font-size:11px;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.foot{padding:12px 0}
+/* 阈值章节提示：淡入淡出 */
+#toast{will-change:transform,opacity;position:fixed;left:0;right:0;top:40%;transform:translateY(-50%);text-align:center;pointer-events:none;opacity:0;z-index:5;padding:0 16px}
+#toast b{display:block;font:700 clamp(24px,8vw,38px) ui-monospace,monospace;letter-spacing:.14em;color:var(--tc);text-shadow:0 0 22px var(--tc)}
+#toast small{display:block;color:var(--fg);opacity:.7;letter-spacing:.3em;margin-top:8px;font-size:12px}
+#toast.go{animation:fade 2.6s ease-in-out}
+@keyframes fade{0%{opacity:0;transform:translateY(calc(-50% + 10px)) scale(.96)}20%,70%{opacity:1;transform:translateY(-50%)}100%{opacity:0;transform:translateY(calc(-50% - 8px))}}
+/* 抖动告警：红色闪屏（0.5s×3，约 2Hz，低于 3Hz 光敏安全线）+ 横幅 */
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:6;background:#ff3b3b26;box-shadow:inset 0 0 0 4px #ff3b3b,inset 0 0 90px #ff3b3bb0}
+#flash.go{animation:blink .5s steps(1,end) 3}
+@keyframes blink{0%{opacity:1}50%{opacity:0}}
+#warn{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 56px);text-align:center;background:#ff3b3b;color:#fff;font-weight:700;letter-spacing:.12em;padding:9px;opacity:0;pointer-events:none;z-index:7}
+#warn.go{animation:warn 2.4s steps(1,end)}
+@keyframes warn{0%{opacity:1}90%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#flash.go{animation:none}}
+body.noToastAnim #toast.go{animation:none;opacity:0}
+body.noToastAnim #flash.go{animation:none;opacity:0}
+body.noToastAnim #warn.go{animation:none;opacity:0}
+body.noToastAnim .badge{animation:none}
+</style>
+</head>
+<body data-theme="cool">
+<canvas id="bg"></canvas>
+<main>
+ <section id="lobby" class="on">
+  <div class="top"><span id="srv">-</span><span>● READY</span></div>
+  <div class="lobbyWrap">
+  <div>
+  <div class="sp"></div>
+  <h1>OPENSPEEDTEST-R<small>NETWORK · MATCH</small></h1><div class="cap" id="pbLobby" style="margin-top:14px"></div><div class="cap" id="cfgLine" style="margin-top:6px"></div>
+  <div class="trend" id="trendBox" hidden>
+   <div class="trendHead"><span id="trendTxt">HISTORY</span><button id="clearHist" data-i18n="clearRec">清除纪录</button></div>
+   <canvas id="spark"></canvas>
+  </div>
+  </div>
+  <div class="foot">
+   <button class="btn pri" id="go">START</button>
+   <div class="row">
+    <button class="btn" id="demo" style="--c:var(--ul)" data-i18n="demo">DEMO 模拟</button>
+    <button class="btn" id="prev" style="--c:var(--mut)" data-i18n="previewCard">预览结算卡</button>
+    <button class="btn" id="histBtn" style="--c:var(--dl)" data-i18n="history">历史散点</button>
+    <button class="btn" id="setBtn" style="--c:var(--mut)" data-i18n="settings">⚙ 设置</button>
+   </div>
+  </div>
+  </div>
+ </section>
+
+ <section id="test">
+  <div class="top"><span id="srv2">-</span><span class="live">● LIVE</span></div>
+  <div class="phaserow"><div class="phase" id="ph">CONNECTING</div><div id="liveRank"></div></div>
+  <div class="bar"><i id="pb"></i></div>
+  <div class="testWrap">
+   <div class="testLeft">
+    <div class="sp"></div>
+    <div class="big" id="num">0</div>
+    <div class="unit" id="unit">Mbps</div>
+    <div class="sp"></div>
+    <div class="mini"><span>PING <b id="p1">-</b></span><span>JITTER <b id="p2">-</b></span><span>PEAK <b id="p3">-</b></span><span>SCALE <b id="pScale">10G</b></span></div>
+   </div>
+   <div class="testRight">
+    <div class="sp"></div>
+    <canvas class="cur" id="cur"></canvas>
+    <div class="st" id="st"></div>
+    <div class="sp"></div>
+   </div>
+  </div>
+  <div class="foot"><button class="btn" id="abort" style="--c:var(--mut)">ABORT</button></div>
+ </section>
+
+ <section id="result">
+  <div class="top"><span>MATCH RESULT</span></div>
+  <div class="stage">
+   <div class="card" id="card">
+    <div class="cap">RANK</div>
+    <div class="badge" id="badge">S</div>
+    <div class="tn" id="tn">EPIC</div><div class="verdict" id="verdict"></div>
+    <div class="kv"><span>▼ DOWNLOAD</span><b id="r1"></b></div>
+    <canvas class="cc" id="c1"></canvas>
+    <div class="kv"><span>▲ UPLOAD</span><b id="r2"></b></div>
+    <canvas class="cc" id="c2"></canvas>
+    <div class="kv2"><div class="kv"><span>◷ PING</span><b id="r3"></b></div><div class="kv"><span>~ JITTER</span><b id="r4"></b></div></div>
+    <div class="kv"><span data-i18n="stability">≋ 稳定度</span><b id="r5"></b></div>
+    <div class="sbars" id="sbars"></div>
+    <div class="sdiag" id="sdiag"></div>
+    <div class="ach" id="ach"></div>
+    <div class="stamp" id="stamp"></div><div class="stamp" id="pbLine" style="margin-top:4px"></div><div class="pbRibbon" id="pbRibbon">🏆 NEW PB</div><div class="demoMark" id="demoMark">DEMO</div>
+   </div>
+  </div>
+  <div class="foot"><div class="row" style="margin:0"><button class="btn" id="save" data-i18n="share">分享战报</button><button class="btn" id="copy" style="--c:var(--mut)" data-i18n="copy">复制文本</button><button class="btn pri" id="again" data-i18n="again">再来一局</button></div></div>
+ </section>
+ <section id="history">
+  <div class="top"><button class="chip" id="hBack" data-i18n="back">← 返回</button><span id="hCount"></span></div>
+  <div style="font:700 22px ui-monospace,monospace;letter-spacing:.06em">RESULTS HISTORY</div>
+  <div class="hCtl">
+   <button class="chip on" data-mode="down">▼ Download</button>
+   <button class="chip" data-mode="up">▲ Upload</button>
+   <button class="chip" data-mode="both" data-i18n="both">双显</button>
+   <span class="sep"></span>
+   <button class="chip on" id="hScale" data-i18n="logAxis">对数轴</button>
+   <button class="chip" id="hReset" data-i18n="resetZoom">重置缩放</button>
+   <span class="sep"></span>
+   <button class="chip" id="hPreview" data-i18n="previewData">预览模拟数据</button>
+   <button class="chip" id="hCsv" data-i18n="exportCsv">导出 CSV</button>
+  </div>
+  <div class="scatterWrap"><canvas id="scatter"></canvas><div id="tip"></div></div>
+  <div class="legend"><span><i style="background:#38bdf8"></i>Phone</span><span><i style="background:#a78bfa"></i>Tablet</span><span><i style="background:#fb7185"></i>Browser</span><span data-i18n="scatterHint">拖拽缩放 · 点选查看 · 双击重置</span></div>
+  <div class="hTable" id="hTable"></div>
+ </section>
+ <section id="settings">
+  <div class="top"><button class="chip" id="setBack" data-i18n="back">← 返回</button><span>CONFIG</span></div>
+  <div style="font:700 22px ui-monospace,monospace;letter-spacing:.06em">SETTINGS</div>
+  <div class="tabs">
+   <button class="chip on" data-tab="tabRate" data-i18n="tabRate">评级标尺</button>
+   <button class="chip" data-tab="tabGeneral" data-i18n="tabGeneral">通用</button>
+   <button class="chip" data-tab="tabData" data-i18n="tabData">数据</button>
+  </div>
+  <div class="tabPage on" id="tabRate">
+   <div style="color:var(--mut);line-height:1.8;font-size:13px" data-i18n-html="rateDesc"></div>
+   <div class="preset" id="scaleMode">
+    <button data-scalemode="sym" data-i18n="symMode">对称 · 局域网</button><button data-scalemode="asym" data-i18n="asymMode">非对称 · 宽带</button>
+   </div>
+   <div id="symBox">
+   <div class="preset" id="scalePreset">
+    <button data-scale="1000">1G</button><button data-scale="2500">2.5G</button><button data-scale="5000">5G</button><button data-scale="10000">10G</button><button data-scale="25000">25G</button><button data-scale="100000">100G</button><button data-scale="custom" id="scaleCustomTag" data-i18n="custom">自定义</button>
+   </div>
+   <div class="setRow"><div><span data-i18n="customScale">自定义标尺</span><small data-i18n="customScaleHint">单位 Gbps，例如宽带套餐 0.3、局域网 40</small></div>
+    <div style="display:flex;gap:8px"><input class="setInput" id="cfgCustom" type="number" min="0.01" step="0.1" placeholder="Gbps"><button class="switch" id="cfgCustomBtn" data-i18n="apply">应用</button></div></div>
+   </div>
+   <div id="asymBox" style="display:none">
+   <div class="preset" id="pairPreset">
+    <button data-pair="1000/100">1000/100</button><button data-pair="1000/50">1000/50</button><button data-pair="500/50">500/50</button><button data-pair="2000/200">2000/200</button><button data-pair="custom" id="pairCustomTag" data-i18n="custom">自定义</button>
+   </div>
+   <div class="setRow"><div><span data-i18n="pairCustom">自定义套餐</span><small data-i18n="pairCustomHint">下行 / 上行，单位 Mbps，例如 1000 / 100</small></div>
+    <div style="display:flex;gap:8px"><input class="setInput" id="cfgDown" type="number" min="1" step="10" placeholder="▼ Mbps" style="width:84px"><input class="setInput" id="cfgUp" type="number" min="1" step="10" placeholder="▲ Mbps" style="width:84px"><button class="switch" id="cfgPairBtn" data-i18n="apply">应用</button></div></div>
+   </div>
+   <table class="tierTbl"><thead><tr><th data-i18n="thRank">评级</th><th data-i18n="thRatio">达成率</th><th data-i18n="thBottleneck">瓶颈速率</th><th data-i18n="thScore">评分</th></tr></thead><tbody id="tierBody"></tbody></table>
+  </div>
+  <div class="tabPage" id="tabGeneral">
+   <div class="setRow"><div><span data-i18n="dur">测试时长</span><small data-i18n="durHint">下载与上传各测此时长（秒）</small></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-dur="5">5s</button><button class="switch" data-dur="10">10s</button><button class="switch" data-dur="15">15s</button><button class="switch" data-dur="30">30s</button><button class="switch" data-dur="60">60s</button></div></div>
+   <div class="setRow"><div><span data-i18n="lang">语言 / Language</span><small data-i18n="langHint">界面语言，立即生效</small></div>
+    <div style="display:flex;gap:8px"><button class="switch" data-lang="zh">中文</button><button class="switch" data-lang="en">English</button></div></div>
+   <div class="setRow"><div><span data-i18n="bgAnim">背景动画</span><small data-i18n="bgHint">3D 隧道动画；关闭可省电、减少干扰</small></div><button class="switch" id="setBg">开</button></div>
+   <div class="setRow" id="bgStyleRow"><div><span data-i18n="bgStyle">背景样式</span><small data-i18n="bgStyleHint">五种样式；速度与方向随测速变化</small></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-bgstyle="tunnel" data-i18n="bgTunnel">六边隧道</button><button class="switch" data-bgstyle="scope" data-i18n="bgScope">六流示波</button><button class="switch" data-bgstyle="rain" data-i18n="bgRain">数据雨</button><button class="switch" data-bgstyle="diag" data-i18n="bgDiag">斜切疾风</button><button class="switch" data-bgstyle="fractal" data-i18n="bgFractal">雷霆闪电</button></div></div>
+   <div class="setRow" id="fpsRow"><div><span data-i18n="fps">动画帧率</span><small data-i18n="fpsHint">背景动画帧率；自适应跟随屏幕刷新率</small></div>
+    <div style="display:flex;gap:8px"><button class="switch" data-fps="30">30</button><button class="switch" data-fps="60">60</button><button class="switch" data-fps="120">120</button><button class="switch" data-fps="auto" data-i18n="fpsAuto">自适应</button></div></div>
+   <div class="setRow"><div><span data-i18n="toastAnim">提示动画</span><small data-i18n="toastHint">刻度弹出、抖动闪屏、结算徽章动画；关闭后提示静态显示</small></div><button class="switch" id="setToastAnim">开</button></div>
+   <div class="setRow"><div><span data-i18n="sound">音效</span><small data-i18n="soundHint">里程碑琶音、抖动告警、结算小号（WebAudio 合成）</small></div><button class="switch" id="setSound">关</button></div>
+   <div class="setRow"><div><span data-i18n="theme">主题</span><small data-i18n="themeHint">淑女蓝（蓝/黄）/ 猛男粉（橙/粉）</small></div>
+    <div style="display:flex;gap:8px"><button class="switch" data-themeopt="cool" data-i18n="cool">淑女蓝</button><button class="switch" data-themeopt="warm" data-i18n="warm">猛男粉</button></div></div>
+   <div class="setRow"><div><span data-i18n="unit">速率单位</span><small data-i18n="unitHint">比特 / 字节</small></div>
+    <div style="display:flex;gap:8px"><button class="switch" data-unit="bit">Mbps/Gbps</button><button class="switch" data-unit="byte">MB/s·GB/s</button></div></div>
+   <div class="setRow"><div><span data-i18n="dispAlgo">速度显示</span><small data-i18n="dispHint">仅影响实时速率与实时评级，不影响结算</small></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-disp="cum" data-i18n="dispCum">累计均值</button><button class="switch" data-disp="win" data-i18n="dispWin">窗口均值</button><button class="switch" data-disp="ema" data-i18n="dispEma">指数平滑</button><button class="switch" data-disp="raw" data-i18n="dispRaw">瞬时速率</button></div></div>
+   <div class="setRow"><div><span data-i18n="transport">传输协议</span><small data-i18n="transportHint">当前仅 TCP；UDP 为规划项</small></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-transport="tcp">TCP</button><button class="switch" data-transport="udp" disabled>UDP · <span data-i18n="planned">规划中</span></button></div></div>
+   <div class="setRow"><div><span data-i18n="appProto">应用协议</span><small data-i18n="appProtoHint">Fetch：下载流式计数、上传 XHR；WebTransport 为规划项</small></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-appproto="xhr">XHR</button><button class="switch" data-appproto="fetch">Fetch</button><button class="switch" data-appproto="webtransport" disabled>WebTransport · <span data-i18n="planned">规划中</span></button></div></div>
+  </div>
+  <div class="tabPage" id="tabData">
+   <div class="setRow"><div><span data-i18n="histRec">历史纪录</span><small id="dataCount">-</small></div><button class="switch" id="setCsv" data-i18n="exportCsv">导出 CSV</button></div>
+   <div class="setRow"><div><span data-i18n="clearRec">清除纪录</span><small data-i18n="clearHint">删除本机 PB 与全部历史，不可恢复</small></div><button class="switch" id="setClear" data-i18n="clear">清除</button></div>
+   <div class="setRow"><div><span data-i18n="resetCfg">恢复默认设置</span><small data-i18n="resetHint">标尺 10G、音效关、冷色主题、背景动画开（语言保留）</small></div><button class="switch" id="setReset" data-i18n="reset">恢复</button></div>
+  </div>
+ </section>
+</main>
+<div id="flash"></div><div id="warn"></div><div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const _csCache={};const cs=n=>{const k=document.body.dataset.theme+n;return _csCache[k]||(_csCache[k]=getComputedStyle(document.body).getPropertyValue(n).trim())};
+const setText=(el,v)=>{if(el.textContent!==v)el.textContent=v}; /* 以 DOM 实际文本为准，避免外部直写后缓存失步 */ // 值没变不写 DOM，省重排重绘
+const MIN=10,norm=m=>Math.min(1,Math.max(0,Math.log10(Math.max(m,MIN)/MIN)/4)); // 10M..100G 对数
+const fmt=m=>{if(typeof CFG!=='undefined'&&CFG.unit=='byte'){const b=m/8;
+  return b>=1000?[(b/1000).toFixed(2),'GB/s']:[b.toFixed(b<10?2:1),'MB/s']}
+ return m>=1000?[(m/1000).toFixed(2),'Gbps']:[m.toFixed(m<10?2:1),'Mbps']};
+const fs=m=>fmt(m).join(' ');
+const pad=n=>String(n).padStart(2,'0');
+const fmtTime=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const fileTime=d=>fmtTime(d).replace(/[-: ]/g,'').replace(/(\d{8})(\d{6})/,'$1-$2');
+const CFG_DEF={scale:10000,sound:true,theme:'cool',unit:'bit',lang:'zh',bg:true,animToast:true,dur:15,bgStyle:'tunnel',fps:60,scaleCustom:false,scaleMode:'sym',scaleDown:1000,scaleUp:100,scalePairCustom:false,histMode:'down',histLog:true,dispMode:'cum',transport:'tcp',appProto:'xhr',v:2};
+const L={
+zh:{clearRec:'清除纪录',demo:'DEMO 模拟',previewCard:'预览结算卡',history:'历史散点',settings:'⚙ 设置',stability:'≋ 稳定度',share:'分享战报',copy:'复制文本',copied:'已复制 ✓',again:'再来一局',back:'← 返回',both:'双显',logAxis:'对数轴',linAxis:'线性轴',resetZoom:'重置缩放',previewData:'预览模拟数据',exportCsv:'导出 CSV',scatterHint:'拖拽缩放 · 点选查看 · 双击重置',tabRate:'评级标尺',tabGeneral:'通用',tabData:'数据',custom:'自定义',symMode:'对称 · 局域网',asymMode:'非对称 · 宽带',pairCustom:'自定义套餐',pairCustomHint:'下行 / 上行，单位 Mbps，例如 1000 / 100',pairAlert:'请输入下行与上行 Mbps（1 – 100000）',customScale:'自定义标尺',customScaleHint:'单位 Gbps，例如宽带套餐 0.3、局域网 40',apply:'应用',thRank:'评级',thRatio:'达成率',thBottleneck:'瓶颈速率',thScore:'评分',lang:'语言 / Language',langHint:'界面语言，立即生效',dur:'测试时长',dispAlgo:'速度显示',dispHint:'仅影响实时速率与实时评级，不影响结算',dispCum:'累计均值',dispWin:'窗口均值',dispEma:'指数平滑',dispRaw:'瞬时速率',transport:'传输协议',transportHint:'当前仅 TCP；UDP 为规划项',appProto:'应用协议',appProtoHint:'Fetch：下载流式计数、上传 XHR；WebTransport 为规划项',planned:'规划中',durHint:'下载与上传各测此时长（秒）',bgAnim:'背景动画',bgHint:'关闭可省电、减少干扰',bgStyle:'背景样式',bgStyleHint:'五种样式；速度与方向随测速变化',bgTunnel:'六边隧道',bgScope:'六流示波',bgRain:'数据雨',bgDiag:'斜切疾风',bgFractal:'雷霆闪电',fps:'动画帧率',fpsHint:'背景动画帧率；自适应跟随屏幕刷新率',fpsAuto:'自适应',toastAnim:'提示动画',toastHint:'刻度弹出、抖动告警条与闪屏、结算徽章动画',unit:'速率单位',unitHint:'比特 / 字节',sound:'音效',soundHint:'点击提示音、里程碑琶音、抖动告警、结算提示',theme:'主题',themeHint:'淑女蓝（蓝/黄）/ 猛男粉（橙/粉）',histRec:'历史纪录',clearHint:'删除本机 PB 与全部历史，不可恢复',clear:'清除',resetCfg:'恢复默认设置',resetHint:'标尺 10G、音效开、淑女蓝主题、动画全开（语言保留）',reset:'恢复',on:'开',off:'关',cool:'淑女蓝',warm:'猛男粉',
+ rateDesc:'选你的网络线速作为比例尺。评级按分方向达成率取小（对称取瓶颈、非对称各算各的）的<b style="color:var(--fg)">达成率</b>打分：评分 = 100 + 50·log₁₀(达成率)，达成率 100%→100 分、50%→85 分、10%→50 分；抖动超标扣 6 分，稳定度低于 70 分扣 4 分。S+ 门槛定在 91% 而非 100%——以太网协议开销下，1G 线速的实际吞吐上限约 94%，跑到 91% 已是贴线。',
+ runs:'局',bottleneckMedian:'瓶颈中位',recent5:'近5局',scale:'标尺',points:'分',down:'下行',up:'上行',
+ vJitter:j=>`抖动 ${j}ms 触发降级 · 先修稳定性`,vCv:c=>`稳定度 ${c} 分 · 均值可信度打折`,vGap:(side,l,g)=>`短板在${side} · 距 ${l} 还差 ${g}`,vTop:side=>`已达传说档 · 瓶颈仍在${side}`,
+ vScore:(sc,lab,ratio)=>`评分 ${sc} · 标尺 ${lab} 达成率 ${ratio}%`,
+ sCollapse:(a,i,p)=>`${a} 流#${i} 塌陷（占比 ${p}%）· 查单流 / 单核 / 单队列`,sDominant:(a,p)=>`${a} 单流独大（占比 ${p}%）· 其余流未跑满`,
+ throughput:'吞吐波动 ',simPreview:'模拟预览 · ',noHist1:'暂无历史纪录 · 跑一局真实测速后这里会出现散点',noHist2:'或点「预览模拟数据」看效果',noRec:'暂无纪录',simNote:'以上为模拟预览数据，不入账',
+ demoNote:'演示数据 · 不计入纪录',firstRec:'FIRST RECORD · 首测纪录',pbGap:p=>`NEW PB · 瓶颈 +${p}%`,pbOf:p=>`PB 本局为 PB 的 ${p}%`,
+ shareTitle:'OPENSPEEDTEST-R 战报',dataCount:(n,has)=>`本机 ${n} 局 · PB ${has?'有':'无'}`,noExport:'暂无真实纪录可导出',customAlert:'请输入 0.01 – 1000 之间的 Gbps 数值',clearConfirm:'清除本机 PB 与历史纪录？',
+ ratio:'达成率',
+ copyHead:'| ▼ 下载 | ▲ 上传 | ◷ Ping | ~ Jitter | ≋ 稳定度 |'},
+en:{clearRec:'Clear records',demo:'DEMO',previewCard:'Preview card',history:'History',settings:'⚙ Settings',stability:'≋ Stability',share:'Share report',copy:'Copy text',copied:'Copied ✓',again:'Play again',back:'← Back',both:'Both',logAxis:'Log axis',linAxis:'Linear axis',resetZoom:'Reset zoom',previewData:'Preview sample data',exportCsv:'Export CSV',scatterHint:'Drag to zoom · Tap a point · Double-click resets',tabRate:'Rating scale',tabGeneral:'General',tabData:'Data',custom:'Custom',symMode:'Symmetric · LAN',asymMode:'Asymmetric · Broadband',pairCustom:'Custom plan',pairCustomHint:'Download / Upload in Mbps, e.g. 1000 / 100',pairAlert:'Enter download and upload Mbps (1 – 100000)',customScale:'Custom scale',customScaleHint:'In Gbps, e.g. 0.3 for a broadband plan, 40 for LAN',apply:'Apply',thRank:'Rank',thRatio:'Ratio',thBottleneck:'Bottleneck',thScore:'Score',lang:'语言 / Language',langHint:'Interface language, applies immediately',dur:'Test duration',dispAlgo:'Speed display',dispHint:'Affects live speed and live rank only, not the result',dispCum:'Cumulative',dispWin:'Window',dispEma:'EMA',dispRaw:'Instant',transport:'Transport',transportHint:'TCP only for now; UDP is planned',appProto:'Application protocol',appProtoHint:'Fetch: streaming download, XHR upload; WebTransport planned',planned:'planned',durHint:'Seconds per direction (download and upload)',bgAnim:'Background animation',bgHint:'Turn off to save power',bgStyle:'Background style',bgStyleHint:'Five styles; speed and direction follow the test',bgTunnel:'Hex Tunnel',bgScope:'Stream Scope',bgRain:'Data Rain',bgDiag:'Diagonal Shear',bgFractal:'Lightning',fps:'Frame rate',fpsHint:'Background frame rate; Auto follows the display refresh rate',fpsAuto:'Auto',toastAnim:'Prompt animation',toastHint:'Scale popups, jitter banner/flash, result badge',unit:'Speed unit',unitHint:'Bits / Bytes',sound:'Sound',soundHint:'Click blip, milestone arpeggios, jitter alarm, result cue',theme:'Theme',themeHint:'Cool (cyan/yellow) / Warm (orange/pink)',histRec:'History records',clearHint:'Delete local PB and all history, irreversible',clear:'Clear',resetCfg:'Reset settings',resetHint:'Scale 10G, sound on, cool theme, animations on (language kept)',reset:'Reset',on:'On',off:'Off',cool:'Cool',warm:'Warm',
+ rateDesc:'Pick your line rate as the scale. Scoring uses the smaller of the per-direction <b style="color:var(--fg)">attainment ratios</b> (symmetric: bottleneck; asymmetric: each direction against its own plan): score = 100 + 50·log₁₀(ratio), 100%→100, 50%→85, 10%→50; excess jitter −6, stability below 70 −4. S+ sits at 91%, not 100% — Ethernet overhead caps real throughput near 94% of line rate, so 91% is already hugging the line.',
+ runs:'runs',bottleneckMedian:'bottleneck median',recent5:'last 5',scale:'Scale',points:'pts',down:'download',up:'upload',
+ vJitter:j=>`Jitter ${j}ms demoted the rank · fix stability first`,vCv:c=>`Stability ${c}/100 · mean is less trustworthy`,vGap:(side,l,g)=>`Bottleneck: ${side} · ${g} short of ${l}`,vTop:side=>`Legendary tier · bottleneck still ${side}`,
+ vScore:(sc,lab,ratio)=>`Score ${sc} · scale ${lab}, ratio ${ratio}%`,
+ sCollapse:(a,i,p)=>`${a} stream #${i} collapsed (${p}%) · check single stream / core / queue`,sDominant:(a,p)=>`${a} one stream dominates (${p}%) · others underused`,
+ throughput:'Throughput swing ',simPreview:'Sample preview · ',noHist1:'No history yet · run a real test and points will appear',noHist2:'or tap “Preview sample data”',noRec:'No records',simNote:'Sample preview data, not recorded',
+ demoNote:'Demo data · not recorded',firstRec:'FIRST RECORD',pbGap:p=>`NEW PB · bottleneck +${p}%`,pbOf:p=>`This run is ${p}% of PB`,
+ shareTitle:'OPENSPEEDTEST-R report',dataCount:(n,has)=>`${n} local runs · PB ${has?'yes':'none'}`,noExport:'No real records to export',customAlert:'Enter a Gbps value between 0.01 and 1000',clearConfirm:'Clear local PB and history?',
+ ratio:'ratio',
+ copyHead:'| ▼ Download | ▲ Upload | ◷ Ping | ~ Jitter | ≋ Stability |'}};
+const tr=k=>L[CFG.lang][k];
+let scaleCustomMode=false;
+let CFG={...CFG_DEF},CFG_STORED={};try{CFG_STORED=JSON.parse(localStorage.getItem('ost-r-cfg-v1')||'{}');CFG={...CFG_DEF,...CFG_STORED}}catch{}
+
+const cfgSave=()=>{try{localStorage.setItem('ost-r-cfg-v1',JSON.stringify(CFG))}catch{}};
+if(CFG.bgStyle=='stars')CFG.bgStyle='scope';scaleCustomMode=!!CFG.scaleCustom;
+if(CFG_STORED.v!==2){CFG.sound=true;CFG.v=2;cfgSave()}
+const labOf=v=>v>=1000?(v/1000)+'G':v+'M';
+const scales=()=>CFG.scaleMode=='asym'?{d:CFG.scaleDown,u:CFG.scaleUp}:{d:CFG.scale,u:CFG.scale};
+const curScale=()=>S.dir<0?scales().d:scales().u;
+const scaleLab=()=>CFG.scaleMode=='asym'?labOf(CFG.scaleDown)+'▼/'+labOf(CFG.scaleUp)+'▲':labOf(CFG.scale);
+const ratioOf=r=>Math.min(r.down/scales().d,r.up/scales().u);
+const TIER_DEF=[[.91,'S+','LEGENDARY','#fbbf24','98+'],[.76,'S','EPIC','#a78bfa','94+'],[.5,'A','RARE','#60a5fa','85+'],[.25,'B','UNCOMMON','#4ade80','70+'],[0,'C','COMMON','#9ca3af','<70']];
+const tiers=()=>TIER_DEF.map(([f,l,n,c,sc])=>({m:CFG.scale*f,f,l,n,c,sc}));
+const scoreRatio=(ratio,r)=>{let sc=100+50*Math.log10(Math.max(ratio,0.0001));
+ if(r){if(r.jit>Math.max(2,r.ping*.5))sc-=6;if(r.cv>.15)sc-=4;else if(r.cv>.05)sc-=2}
+ return Math.max(0,Math.min(100,Math.round(sc)))};
+const scoreOf=(b,r,sc)=>scoreRatio(Math.max(b,0.01)/(sc||CFG.scale),r);
+const stabScore=cv=>cv==null?null:Math.max(0,Math.min(100,Math.round(100-cv*200)));
+const tierOfScore=sc=>tiers()[sc>=98?0:sc>=94?1:sc>=85?2:sc>=70?3:4];
+const durFmt=mbps=>{const sec=800000/Math.max(mbps,.01);return sec<90?Math.round(sec)+'s':sec<5400?Math.round(sec/60)+'min':(sec/3600).toFixed(1)+'h'}; // 传 100GB
+const serial=r=>{let h=5381;const str=[r.down,r.up,r.ping,r.at&&r.at.toISOString()].join('|');for(const ch of str)h=((h<<5)+h+ch.charCodeAt(0))>>>0;return h.toString(36).toUpperCase().padStart(6,'0').slice(-6)};
+const pbLoad=()=>{try{return JSON.parse(localStorage.getItem('ost-r-pb-v1'))}catch{return null}};
+const pbSave=v=>{try{localStorage.setItem('ost-r-pb-v1',JSON.stringify(v))}catch{}};
+function pbLobby(){const pb=pbLoad();$('#pbLobby').textContent=pb?`PB  ▼ ${fs(pb.down)}  ▲ ${fs(pb.up)}`:''}
+const histLoad=()=>{try{return JSON.parse(localStorage.getItem('ost-r-hist-v1'))||[]}catch{return[]}};
+const devType=()=>{const ua=navigator.userAgent||'',touch=navigator.maxTouchPoints>0;
+ if(/iPad|Tablet/i.test(ua)||(touch&&Math.min(innerWidth,innerHeight)>=600&&/Macintosh/i.test(ua)))return'tablet';
+ if(/Mobi|iPhone|Android/i.test(ua))return'phone';return'browser'};
+const DEV={phone:{c:'#38bdf8',n:'Phone'},tablet:{c:'#a78bfa',n:'Tablet'},browser:{c:'#fb7185',n:'Browser'}};
+function histPush(r){if(r.demo)return;const h=histLoad();h.push({at:r.at.toISOString(),down:r.down,up:r.up,ping:r.ping,jit:r.jit,cv:r.cv,dev:devType(),host:location.host,scale:r.scale,scaleDown:r.scaleDown,scaleUp:r.scaleUp,score:r.score,rank:r.rank});try{localStorage.setItem('ost-r-hist-v1',JSON.stringify(h.slice(-500)))}catch{}}
+const median=a=>{const b=[...a].sort((x,y)=>x-y);return b.length?b[Math.floor(b.length/2)]:0};
+function drawTrend(){const h=histLoad(),box=$('#trendBox');if(h.length<2){box.hidden=true;return}box.hidden=false;
+ const bn=h.map(x=>Math.min(x.down,x.up)),recent=median(bn.slice(-5)),prev=median(bn.slice(-10,-5));
+ const delta=prev?Math.round((recent/prev-1)*100):0;
+ $('#trendTxt').textContent=`HISTORY ${h.length} ${tr('runs')} · ${tr('bottleneckMedian')} ${fs(recent)}${prev?` · ${tr('recent5')} ${delta>=0?'+':''}${delta}%`:''}`;
+ const c=$('#spark'),k=Math.min(devicePixelRatio||1,2),W=c.clientWidth*k,H=c.clientHeight*k;c.width=W;c.height=H;
+ const x=c.getContext('2d');x.clearRect(0,0,W,H);
+ [['down','--dl'],['up','--ul']].forEach(([key,v])=>{x.beginPath();x.strokeStyle=cs(v);x.lineWidth=2*k;
+  h.forEach((r,i)=>{const px=h.length==1?W/2:i/(h.length-1)*(W-8*k)+4*k,py=H-4*k-norm(r[key])*(H-10*k);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+  const last=h[h.length-1];x.beginPath();x.arc(W-4*k,H-4*k-norm(last[key])*(H-10*k),3*k,0,7);x.fillStyle=cs(v);x.fill()})}
+/* 音效：WebAudio 合成，默认关，偏好持久化 */
+let AC=null,soundOn=CFG.sound;
+function tone(f,dur=.15,type='sine',gain=.12,delay=0){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume();
+ const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+ g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur)}catch{}}
+const sfxMile=i=>{[523,587,659,784,880,988,1175,1319].slice(0,2+Math.min(i,3)).forEach((f,j)=>tone(f*(1+i*.06),.18,'triangle',.10,j*.07))};
+const sfxClick=()=>tone(523,.09,'triangle',.07); // 点击音：提示音第一个音
+const sfxAlarm=()=>{tone(160,.18,'square',.08);tone(160,.18,'square',.08,.22)};
+const sfxResult=l=>{const base={'S+':[523,659,784,1047,1319],'S':[523,659,784,1047],'A':[440,554,659],'B':[392,494],'C':[330]}[l]||[440];
+ base.forEach((f,j)=>tone(f,.35,'triangle',.12,j*.11))};
+const effStreams=sh=>sh?1/sh.reduce((a,x)=>a+x*x,0):0;
+function streamDiag(r){const down=r.down<r.up,sh=down?r.dShares:r.uShares,arrow=down?'▼':'▲';
+ if(!sh)return'';
+ const mn=Math.min(...sh),mx=Math.max(...sh),mi=sh.indexOf(mn),eff=effStreams(sh);
+ if(mn<1/12)return tr('sCollapse')(arrow,mi+1,Math.round(mn*100));
+ if(mx>.35)return tr('sDominant')(arrow,Math.round(mx*100));
+ return ''}
+const S={dir:1,mbps:0,v:0,st:Array(6).fill(0),sv:Array(6).fill(0),abort:false,col:'--dl'};
+
+/* ---------- 3D 隧道（Canvas 2D 透视，30fps，0.6x 分辨率） ---------- */
+const cv=$('#bg'),g=cv.getContext('2d');let K=.6;
+function fit(){K=Math.min(devicePixelRatio||1,2)*.6;cv.width=innerWidth*K;cv.height=innerHeight*K}
+addEventListener('resize',fit);fit();
+let off=0,lt=0;const resultEl=$('#result');
+let scopeT=0;
+function drawScope(w,h,col,dt){g.strokeStyle=col;scopeT+=dt*(1.2+S.v*7);
+ const sign=S.dir; // 下行波形向右涌入，上行向左送出
+ for(let i=0;i<6;i++){const y0=h*(.14+i*.145),amp=h*.045*(.25+S.sv[i])*(.4+S.v);
+  g.globalAlpha=.25+.65*S.sv[i];g.lineWidth=(1+1.6*S.sv[i])*K;g.beginPath();
+  for(let x=0;x<=w;x+=6*K){const u=x/w;
+   const y=y0+Math.sin(u*9.4+sign*scopeT*2.2+i*1.7)*amp+Math.sin(u*23+sign*scopeT*5.1+i*3.3)*amp*.35;
+   x==0?g.moveTo(x,y):g.lineTo(x,y)}
+  g.stroke()}}
+let drops=[];
+function drawRain(w,h,col,dt){const fs2=17*K,cols=Math.max(8,Math.floor(w/(21*K)));
+ if(drops.length!=cols)drops=Array.from({length:cols},()=>({y:Math.random()*h,s:.6+Math.random()*.9}));
+ const dir=-S.dir,sp=(30+S.v*420)*K*dt;g.fillStyle=col;g.font='700 '+fs2+'px monospace';g.textAlign='center';
+ const glyphs='0123456789ABCDEF<>/\\|#*+';
+ drops.forEach((d,i)=>{d.y+=dir*sp*d.s;if(d.y>h+fs2*9)d.y=-fs2;if(d.y<-fs2*9)d.y=h+fs2;
+  for(let j=0;j<9;j++){g.globalAlpha=(1-j/9)*.75;
+   g.fillText(glyphs[Math.floor(Math.random()*glyphs.length)],(i+.5)*21*K,d.y-dir*j*fs2)}})}
+let streaks=[],diagT=0;
+const rgba=(hex,a)=>{const m=/^#([0-9a-f]{6})$/i.exec(hex.trim());
+ return m?`rgba(${parseInt(m[1].slice(0,2),16)},${parseInt(m[1].slice(2,4),16)},${parseInt(m[1].slice(4,6),16)},${a})`:hex};
+function drawDiag(w,h,col,dt){g.strokeStyle=col;g.lineCap='round';diagT+=dt;
+ if(streaks.length!=90)streaks=Array.from({length:90},(_,i)=>({
+  x:Math.random()*1.3-.15,y:Math.random()*1.3-.15,
+  layer:i%3,stream:i%6,ph:Math.random()*6.28,sp:.7+Math.random()*.6}));
+ const dir=-S.dir; // 下行向右下掠，上行向左上掠
+ const _m=/^#([0-9a-f]{6})$/i.exec(col.trim()),rgb=_m?[0,1,2].map(i=>parseInt(_m[1].slice(i*2,i*2+2),16)):null;
+ const rgbaC=a=>rgb?`rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`:col;
+ const ang=.62,ux=Math.cos(ang)*dir,uy=Math.sin(ang)*dir; // 约35度斜切
+ for(const st of streaks){
+  const depth=.45+st.layer*.38; // 三层视差：远慢暗细，近快亮粗
+  const vel=(.05+S.v*.5)*depth*st.sp;
+  st.x+=ux*vel*dt;st.y+=uy*vel*dt;
+  if(st.x>1.2||st.x<-.2||st.y>1.2||st.y<-.2){
+   if(dir>0){st.x=-.15+Math.random()*.2;st.y=Math.random()*1.1-.1}
+   else{st.x=1.05+Math.random()*.15;st.y=Math.random()*1.1-.1}}
+  const sv=S.sv[st.stream];
+  const len=(.05+S.v*.16)*depth*(0.7+sv*.6)*Math.max(w,h);
+  const hx=st.x*w,hy=st.y*h,tx=hx-ux*len,ty=hy-uy*len;
+  const bend=Math.sin(diagT*2.2+st.ph)*len*.09; // 轻微弯曲，不再是直尺
+  const mx=(hx+tx)/2-uy*bend,my=(hy+ty)/2+ux*bend;
+  const base=(.05+.5*sv)*(.35+st.layer*.33);
+  const grad=g.createLinearGradient(tx,ty,hx,hy); // 单条渐变描边，无分段
+  grad.addColorStop(0,rgbaC(0));grad.addColorStop(.55,rgbaC(base*.35));
+  grad.addColorStop(1,rgbaC(base));
+  g.strokeStyle=grad;g.globalAlpha=1;
+  g.lineWidth=(.8+st.layer*1.0)*K*(.6+sv*.7);
+  g.beginPath();g.moveTo(tx,ty);g.quadraticCurveTo(mx,my,hx,hy);g.stroke();
+  const hr=(3.4+st.layer*2.2)*K*(.6+sv*.7); // 头部加粗
+  g.fillStyle=rgbaC(Math.min(1,base*1.25));g.beginPath();
+  g.ellipse(hx,hy,hr*1.7,hr,ang,0,6.283);g.fill()}}
+let bolts=[];
+function jagged(x1,y1,x2,y2,w,iters){let pts=[[x1,y1],[x2,y2]];
+ for(let d=0;d<iters;d++){const np=[pts[0]],off=w*.09/Math.pow(2,d);
+  for(let j=1;j<pts.length;j++){const a=pts[j-1],b=pts[j];
+   np.push([(a[0]+b[0])/2+(Math.random()-.5)*2*off,(a[1]+b[1])/2],b)}
+  pts=np}
+ return pts}
+function makeBolt(w,h,i,n){const cx0=(i+.5)/n*w;
+ const pts=jagged(cx0+(Math.random()-.5)*w*.08,-30,cx0+(Math.random()-.5)*w*.14,h+30,w,5);
+ const branches=[],nb=2+Math.floor(Math.random()*3); // 每道主电 2-4 条分支
+ for(let k=0;k<nb;k++){const ri=6+Math.floor(Math.random()*20),root=pts[ri],sign=Math.random()<.5?-1:1;
+  const len=h*(.22+Math.random()*.26);
+  branches.push({rootF:root[1]/h,pts:jagged(root[0],root[1],root[0]+sign*w*(.07+Math.random()*.13),root[1]+len,w,4)})}
+ return {pts,branches,age:Math.random()*.8,life:.5+Math.random()*.5,delay:Math.random()*.45}}
+function drawFractal(w,h,cx,cy,R,col,dt){ // 雷霆闪电：9 道主电带分支，对应六条流
+ const NB=9;if(bolts.length!=NB)bolts=Array.from({length:NB},(_,i)=>makeBolt(w,h,i,NB));
+ const down=S.dir<0;
+ bolts.forEach((b,i)=>{b.age+=dt;
+  if(b.age>b.life+b.delay){Object.assign(b,makeBolt(w,h,i,NB));b.age=0;b.delay=Math.random()*(.75-S.v*.5)}
+  if(b.age>b.life)return;
+  const sv=S.sv[i%6],prog=Math.min(1,b.age/.14),fade=1-b.age/b.life;
+  const flick=.72+.28*Math.sin(b.age*90+i*7),alpha=fade*flick*(.18+.82*sv);
+  const trace=(pts,frac)=>{let started=false;
+   for(const [x,y] of pts){const f=y/h;
+    if(down?f>frac:f<1-frac)continue;
+    started?g.lineTo(x,y):g.moveTo(x,y);started=true}};
+  for(const [lw,al,style] of [[7,.14,col],[3,.5,col],[1.3,.95,'#ffffff']]){
+   g.strokeStyle=style;g.lineWidth=lw*K*(.6+sv*.7);g.globalAlpha=alpha*al;g.beginPath();
+   trace(b.pts,prog);g.stroke();
+   g.lineWidth=lw*.55*K*(.6+sv*.7);g.globalAlpha=alpha*al*.75;g.beginPath();
+   for(const br of b.branches){const bp=down?Math.min(1,Math.max(0,(prog-br.rootF)/.35)):prog;
+    if(bp>0)trace(br.pts,down?br.rootF+bp*.45:prog)}
+   g.stroke()}})}
+function frame(t){requestAnimationFrame(frame);if(!CFG.bg)return;if(CFG.fps!='auto'&&t-lt<1000/(CFG.fps||60)-2)return;const dt=Math.min(.1,(t-lt)/1e3);lt=t;
+ if(resultEl.classList.contains('on'))S.mbps*=Math.exp(-dt*.7);
+ S.v+=(norm(S.mbps)-S.v)*(1-Math.exp(-dt*6));
+ for(let i=0;i<6;i++)S.sv[i]+=(norm(S.st[i]*6)-S.sv[i])*(1-Math.exp(-dt*6));
+ off=((off-S.dir*(.1+S.v*1.8)*dt)%1+1)%1; // 隧道：下行环向外扩（扑面），上行环向内收（入屏）
+ const w=cv.width,h=cv.height,cx=w/2,cy=h*.4,R=Math.max(w,h)*.85,rot=t/9e3,col=cs(S.col);
+ g.clearRect(0,0,w,h);g.strokeStyle=col;
+ if(CFG.bgStyle=='scope'){drawScope(w,h,col,dt);g.globalAlpha=1;return}
+ if(CFG.bgStyle=='rain'){drawRain(w,h,col,dt);g.globalAlpha=1;return}
+ if(CFG.bgStyle=='diag'){drawDiag(w,h,col,dt);g.globalAlpha=1;return}
+ if(CFG.bgStyle=='fractal'){drawFractal(w,h,cx,cy,R,col,dt);g.globalAlpha=1;return}
+ for(let n=0;n<14;n++){const z=(n/14+off)%1,r=R*Math.pow(z,2.2)+2;g.lineWidth=(1+z*3)*K;
+  for(let k=0;k<6;k++){const a=rot+k*Math.PI/3,b=a+Math.PI/3;g.globalAlpha=z*(.2+.8*S.sv[k]);
+   g.beginPath();g.moveTo(cx+r*Math.cos(a),cy+r*Math.sin(a));g.lineTo(cx+r*Math.cos(b),cy+r*Math.sin(b));g.stroke()}}
+ const tr=.02+S.v*.14;g.lineWidth=1.5*K;
+ for(let j=0;j<28;j++){const a=j*2.399,zz=(j*.137+off*3)%1,r1=R*Math.pow(zz,2.2),r2=R*Math.pow(Math.min(1,zz+tr),2.2);g.globalAlpha=zz*.8;
+  g.beginPath();g.moveTo(cx+r1*Math.cos(a),cy+r1*Math.sin(a));g.lineTo(cx+r2*Math.cos(a),cy+r2*Math.sin(a));g.stroke()}
+ g.globalAlpha=1}
+requestAnimationFrame(frame);
+
+/* ---------- 测速驱动：真实（XHR）与模拟 ---------- */
+/* ---------- 传输驱动层 ----------
+   接口约定：每个驱动提供 open(down) -> Stream，Stream = { total():累计字节, abort() }
+   Stream 自行循环重连直到 abort；上层 net() 只负责 6 流聚合与速率换算。
+   扩展新协议（WebTransport 等）只需在 DRIVERS 注册一个 open 实现。 */
+const UP_BLOB=new Blob([new ArrayBuffer(8<<20)]);
+function xhrStream(down){let total=0,on=true,x=null;
+ const go=()=>{if(!on)return;x=new XMLHttpRequest();let l=0;
+  const pr=e=>{total+=e.loaded-l;l=e.loaded};
+  if(down){x.open('GET','/downloading?n='+Math.random());x.responseType='arraybuffer';x.onprogress=pr}
+  else{x.open('POST','/upload?n='+Math.random());x.upload.onprogress=pr}
+  x.onload=go;x.onerror=()=>setTimeout(go,300);x.send(down?null:UP_BLOB)};
+ go();return{total:()=>total,abort:()=>{on=false;x&&x.abort()}}}
+function fetchDownStream(){let total=0,on=true,ctl=null;
+ (async()=>{while(on){ctl=new AbortController();
+  try{const r=await fetch('/downloading?n='+Math.random(),{signal:ctl.signal,cache:'no-store'});
+   const rd=r.body.getReader();
+   for(;;){const{done,value}=await rd.read();if(done)break;total+=value.byteLength}}
+  catch(e){if(on)await sleep(300)}}})();
+ return{total:()=>total,abort:()=>{on=false;ctl&&ctl.abort()}}}
+const DRIVERS={
+ xhr:{open:down=>xhrStream(down)},
+ /* Fetch：下载流式逐块计数；上传流式请求体仅 Chromium 支持，暂回退 XHR */
+ fetch:{open:down=>down?fetchDownStream():xhrStream(false)},
+ /* webtransport:{open:down=>...} 规划中，服务端需 QUIC */
+};
+function net(down){const drv=DRIVERS[CFG.appProto]||DRIVERS.xhr;
+ const streams=[],P=Array(6).fill(0);let stopped=false;
+ for(let i=0;i<6;i++)setTimeout(()=>{if(!stopped)streams[i]=drv.open(down)},i*80);
+ return{drv:dt=>{const st=streams.map((sm,i)=>{const b=sm?sm.total():0,d=b-P[i];P[i]=b;return d*8/1e6/dt});
+   while(st.length<6)st.push(0);return{mbps:st.reduce((a,b)=>a+b,0),st}},
+  stop:()=>{stopped=true;streams.forEach(sm=>sm&&sm.abort())},
+  bytes:()=>streams.reduce((a,sm)=>a+(sm?sm.total():0),0)}}
+function sim(target){let acc=0,walk=1,eventUntil=0,eventF=1;
+ const sf=Array.from({length:6},()=>.85+Math.random()*.3);
+ return{drv:(dt,t)=>{
+  walk=Math.max(.88,Math.min(1.05,walk+(Math.random()-.5)*.035));
+  if(t>2&&t>eventUntil&&Math.random()<dt*.18){eventUntil=t+.4+Math.random()*.9;
+   eventF=Math.random()<.75?.5+Math.random()*.3:1.1+Math.random()*.12}
+  const base=target*Math.min(1,t/1.5)*walk*(t<eventUntil?eventF:1)*(.97+Math.random()*.06);
+  const raw=sf.map((f,i)=>{sf[i]=Math.max(.15,Math.min(1.5,f+(Math.random()-.5)*.12));
+   return sf[i]*(.92+Math.random()*.16)});
+  const rs=raw.reduce((a,b)=>a+b,0),st=raw.map(v=>base*v/rs);
+  const m=st.reduce((a,b)=>a+b,0);acc+=m*dt/8*1e6;return{mbps:m,st}},
+  stop(){},bytes:()=>acc}}
+function sample(src,dur){return new Promise(res=>{const t0=performance.now();let l=t0,sum=0,n=0,peak=0,sm=0,lw=0;const hist=[],reach=new Set(),ch=[];let ev=0;S.ym=1;curve(ch,1);
+ const vals=[],stSum=Array(6).fill(0);let stN=0,acc=0,ema=0;let hiUnit=false; /* 单位迟滞状态，每轮重置 */const win=[[0,0]]; /* 速度显示算法：cum累计均值/win窗口均值/ema指数平滑/raw瞬时速率 */const iv=setInterval(()=>{const now=performance.now(),dt=(now-l)/1e3,t=(now-t0)/1e3;l=now;
+  const{mbps,st}=src.drv(dt,t);S.mbps=mbps;S.st=st;peak=Math.max(peak,mbps);if(t>dur*.25){sum+=mbps*dt;n+=dt}
+  acc+=mbps*dt;win.push([t,acc]);while(win.length>2&&win[1][0]<=t-1)win.shift();
+  ema+=(mbps-ema)*(1-Math.exp(-dt/.6));
+  const disp=CFG.dispMode=='win'?(acc-win[0][1])/Math.max(.01,t-win[0][0]):CFG.dispMode=='ema'?ema:CFG.dispMode=='raw'?mbps:acc/Math.max(.01,t);sm=disp;milestone(sm,reach);if(t>dur*.25){vals.push(mbps);st.forEach((v,i)=>stSum[i]+=v);stN++}const _ls=scoreOf(sm,null,curScale());setText($('#liveRank'),tierOfScore(_ls).l+' '+_ls);ev+=(mbps-ev)*.3;ch.push(ev);curve(ch,dur*10);hist.push(mbps);if(hist.length>15)hist.shift();
+  if(t>2.5&&hist.length==15&&now-lw>3000){const mu=hist.reduce((a,b)=>a+b)/15,sd=Math.sqrt(hist.reduce((a,b)=>a+(b-mu)**2,0)/15);
+   if(mu>0&&sd/mu>.35){lw=now;alarm(tr('throughput')+Math.round(sd/mu*100)+'%')}}
+  const _v=CFG.unit=='byte'?disp/8:disp;hiUnit=hiUnit?_v>=950:_v>=1000; /* 迟滞：升≥1000 降<950，防边界抖动 */
+  setText($('#num'),hiUnit?(_v/1000).toFixed(2):_v.toFixed(_v<10?2:1));
+  setText($('#unit'),CFG.unit=='byte'?(hiUnit?'GB/s':'MB/s'):(hiUnit?'Gbps':'Mbps'));setText($('#p3'),fs(peak));$('#pb').style.transform=`scaleX(${Math.min(1,t/dur)})`;
+  [...$('#st').children].forEach((e,i)=>e.style.transform=`scaleY(${Math.max(.07,S.sv[i])})`);
+  if(t>=dur||S.abort){clearInterval(iv);src.stop();const mu=vals.length?vals.reduce((a,b)=>a+b)/vals.length:0,sd=vals.length?Math.sqrt(vals.reduce((a,b)=>a+(b-mu)**2,0)/vals.length):0;const tot=stSum.reduce((a,b)=>a+b,0);res({avg:n?sum/n:mbps,peak,ch,cv:mu?sd/mu:0,shares:tot?stSum.map(v=>v/tot):Array(6).fill(1/6)})}},100)})}
+async function pingTest(demo){const p=[];for(let i=0;i<10&&!S.abort;i++){const t=performance.now();
+  if(demo)await sleep(120);else try{await fetch('/upload?n='+Math.random(),{cache:'no-store'})}catch{}
+  p.push(demo?(Math.random()<.18?3+Math.random()*12:.3+Math.random()*.8):performance.now()-t);$('#p1').textContent=Math.min(...p).toFixed(1)+' ms';
+  if(p.length>2){const d=Math.abs(p[p.length-1]-p[p.length-2]);$('#p2').textContent=d.toFixed(1)+' ms';if(d>Math.max(2,Math.min(...p)*.5))alarm('JITTER '+d.toFixed(1)+' ms')}}
+ let j=0;for(let i=2;i<p.length;i++)j+=Math.abs(p[i]-p[i-1]);return{ms:Math.min(...p),jit:j/Math.max(1,p.length-2)}}
+
+/* ---------- 阈值章节 & 抖动告警 ---------- */
+const tickLab=v=>{const byte=CFG.unit=='byte',x=byte?v/8:v,u=byte?['MB','GB']:['M','G'];
+ return x>=1000?parseFloat((x/1000).toFixed(2))+u[1]+'+':parseFloat(x.toFixed(1))+u[0]+'+'};
+const miles=()=>[[.1,'#9ca3af'],[.25,'#4ade80'],[.5,'#60a5fa'],[.76,'#a78bfa'],[.91,'#fb923c'],[1,'#fbbf24']]
+ .map(([f,c])=>({v:curScale()*f,t:tickLab(curScale()*f),s:tr('ratio')+' '+Math.round(f*100)+'%',c}));
+function restart(e){e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
+function toast(m){sfxMile(miles().findIndex(x=>x.v==m.v));if(!CFG.animToast)return; // 关闭弹出提示：不再显示刻度弹窗
+ const e=$('#toast');e.innerHTML=`<b>${m.t}</b><small>${m.s}</small>`;e.style.setProperty('--tc',m.c);restart(e);
+}
+function milestone(sm,reach){let top;for(const m of miles())if(sm>=m.v&&!reach.has(m.v)){reach.add(m.v);top=m}if(top)toast(top)} // 一次跨多档只显示最高档
+function alarm(txt){sfxAlarm();if(!CFG.animToast)return; // 关闭弹出提示：不再显示抖动告警条/闪屏/震动
+ const w=$('#warn');w.textContent='⚠ '+txt;restart($('#flash'));restart(w);navigator.vibrate&&navigator.vibrate(120);
+}
+
+/* ---------- 传输曲线：EMA 平滑 + 二次贝塞尔中点插值 + 纵轴自适应（平滑跟随） ---------- */
+function synth(t){let v=0;return Array.from({length:100},(_,i)=>(v+=(t*Math.min(1,i/15)*(.9+.1*Math.sin(i/3))*(.9+Math.random()*.2)*(i>55&&i<63?.55:1)-v)*.35))}
+function curve(h,N,c=$('#cur'),fx,col0){const k=Math.min(devicePixelRatio||1,2),W=c.clientWidth*k||c.width,H=c.clientHeight*k||c.height;
+ if(c.width!=W||c.height!=H){c.width=W;c.height=H}
+ const x=c.getContext('2d');x.clearRect(0,0,W,H);if(h.length<2)return;
+ const ym=fx||(S.ym+=(Math.max(...h)*1.2-S.ym)*.2),col=col0||cs(S.col);
+ const P=h.map((v,i)=>[i/(N-1)*W,Math.max(2*k,H-3*k-v/ym*(H-8*k))]),L=P[P.length-1];
+ x.strokeStyle='#ffffff22';x.lineWidth=k;x.beginPath();x.moveTo(0,H-k);x.lineTo(W,H-k);x.stroke();
+ x.beginPath();x.moveTo(P[0][0],P[0][1]);
+ for(let i=1;i<P.length-1;i++)x.quadraticCurveTo(P[i][0],P[i][1],(P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2);
+ x.lineTo(L[0],L[1]);x.strokeStyle=col;x.lineWidth=2*k;x.lineJoin='round';x.stroke();
+ x.lineTo(L[0],H);x.lineTo(P[0][0],H);x.closePath();x.globalAlpha=.18;x.fillStyle=col;x.fill();x.globalAlpha=1;
+ x.beginPath();x.arc(L[0],L[1],3*k,0,7);x.fillStyle=col;x.fill()}
+
+/* ---------- 历史散点图 ---------- */
+const H={mode:CFG.histMode||'down',log:CFG.histLog!==false,zoom:null,preview:false,pts:[],plot:null,drag:null};
+function synthHist(){let seed=42;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+ const out=[],t0=Date.UTC(2018,10,1),t1=Date.UTC(2026,11,11);
+ for(let i=0;i<220;i++){const f=Math.pow(rnd(),.8),t=t0+(t1-t0)*f,base=180+750*f;
+  const dev=rnd()<.62?'phone':rnd()<.35?'browser':'tablet';
+  const down=Math.max(8,base*(0.25+Math.pow(rnd(),1.6)*1.5)*(dev=='browser'?.8:1));
+  out.push({at:new Date(t).toISOString(),down,up:down*(.06+rnd()*.3),ping:5+rnd()*135,jit:rnd()*3,cv:.05,dev,host:'preview'})}
+ return out.sort((a,b)=>a.at<b.at?-1:1)}
+const histData=()=>H.preview?synthHist():histLoad();
+const dateLab=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+function drawScatter(){const c=$('#scatter'),data=histData();
+ $('#hCount').textContent=(H.preview?tr('simPreview'):'')+data.length+' '+tr('runs');
+ const k=Math.min(devicePixelRatio||1,2),W=c.clientWidth,Hh=c.clientHeight;if(!W)return;
+ c.width=W*k;c.height=Hh*k;const x=c.getContext('2d');x.scale(k,k);x.clearRect(0,0,W,Hh);
+ const L=64,R=W-14,T=14,B=Hh-30;
+ const yLab=v=>{const byte=CFG.unit=='byte',x=byte?v/8:v;return x>=1000?parseFloat((x/1000).toFixed(2))+(byte?'GB':'G'):parseFloat(x.toFixed(1))+(byte?'MB':'M')};
+ if(!data.length){x.fillStyle=cs('--mut');x.font='13px monospace';x.textAlign='center';
+  x.fillText(tr('noHist1'),W/2,Hh/2);
+  x.fillText(tr('noHist2'),W/2,Hh/2+24);H.pts=[];return}
+ const times=data.map(r=>+new Date(r.at));
+ let t0=H.zoom?H.zoom[0]:Math.min(...times),t1=H.zoom?H.zoom[1]:Math.max(...times);
+ if(t1-t0<864e5){t0-=432e5;t1+=432e5}
+ const vals=[];data.forEach(r=>{if(H.mode!='up')vals.push(r.down);if(H.mode!='down')vals.push(r.up)});
+ const vmax=Math.max(...vals),vmin=Math.min(...vals);
+ let yOf,ticks;
+ if(H.log){const lo=Math.floor(Math.log10(Math.max(vmin,1))),hi=Math.ceil(Math.log10(vmax));
+  yOf=v=>B-(Math.log10(Math.max(v,1))-lo)/Math.max(hi-lo,1)*(B-T);
+  ticks=[];for(let e=lo;e<=hi;e++)ticks.push([Math.pow(10,e),yLab(Math.pow(10,e))])}
+ else{const nice=Math.pow(10,Math.ceil(Math.log10(vmax)));const top=vmax>nice/2?nice:nice/2;
+  yOf=v=>B-v/top*(B-T);ticks=[0,.25,.5,.75,1].map(f=>[top*f,yLab(top*f)])}
+ x.font='700 12px monospace';
+ ticks.forEach(([v,lab])=>{const y=yOf(v);x.strokeStyle='#ffffff1f';x.beginPath();x.moveTo(L,y);x.lineTo(R,y);x.stroke();
+  x.globalAlpha=.85;x.fillStyle=cs('--fg');x.textAlign='right';x.fillText(lab,L-8,y+4);x.globalAlpha=1});
+ x.fillStyle=cs('--mut');x.textAlign='left';x.fillText(dateLab(t0),L,Hh-10);
+ x.textAlign='center';x.fillText(dateLab((t0+t1)/2),(L+R)/2,Hh-10);
+ x.textAlign='right';x.fillText(dateLab(t1),R,Hh-10);
+ H.plot={L,R,T,B,t0,t1};H.pts=[];
+ const xOf=t=>L+(t-t0)/(t1-t0)*(R-L);
+ data.forEach(r=>{const t=+new Date(r.at);if(t<t0||t>t1)return;
+  [['down','▼'],['up','▲']].forEach(([m,arrow])=>{if(H.mode!='both'&&H.mode!=m)return;
+   const px=xOf(t),py=yOf(r[m]),col=(DEV[r.dev]||DEV.browser).c;
+   x.globalAlpha=H.mode=='both'&&m=='up'?.55:.85;x.fillStyle=col;
+   x.beginPath();x.arc(px,py,H.mode=='both'?3:3.6,0,7);x.fill();x.globalAlpha=1;
+   H.pts.push({x:px,y:py,r,metric:m,arrow})})});
+ if(H.drag){x.fillStyle='#22d3ee2a';x.strokeStyle=cs('--dl');
+  const a=Math.min(H.drag[0],H.drag[1]),b=Math.max(H.drag[0],H.drag[1]);
+  x.fillRect(a,T,b-a,B-T);x.strokeRect(a,T,b-a,B-T)}}
+function renderTable(){const data=histData(),box=$('#hTable');
+ if(!data.length){box.innerHTML='<div class="hEmpty">'+tr('noRec')+'</div>';return}
+ const rows=data.map((r,i)=>[r,i]).reverse().slice(0,50);
+ box.innerHTML='<div class="hRow head"><span>Date/Time</span><span>Ping</span><span>▼ Down</span><span>▲ Up</span><span class="hHost">Server</span><span></span></div>'
+  +rows.map(([r,i])=>`<div class="hRow"><span>${fmtTime(new Date(r.at)).slice(2,16)}</span><span>${r.ping!=null?Math.round(r.ping):'-'}</span><span>${fs(r.down)}</span><span>${fs(r.up)}</span><span class="hHost">${(DEV[r.dev]||DEV.browser).n} · ${r.host||'-'}</span><button class="del" data-del="${i}" title="删除">🗑</button></div>`).join('')
+  +(H.preview?'<div class="hEmpty">'+tr('simNote')+'</div>':'')}
+function openHistory(){show('history');document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode==H.mode));const hs=$('#hScale');hs.classList.toggle('on',H.log);hs.textContent=H.log?tr('logAxis'):tr('linAxis');requestAnimationFrame(()=>{drawScatter();renderTable()})}
+function tipAt(px,py){let best=null,bd=28;
+ H.pts.forEach(p=>{const d=Math.hypot(p.x-px,p.y-py);if(d<bd){bd=d;best=p}});
+ const tip=$('#tip');if(!best){tip.style.display='none';return}
+ const r=best.r;tip.innerHTML=`${fmtTime(new Date(r.at))}<br><b>${best.arrow} ${fs(r[best.metric])}</b> · ${(DEV[r.dev]||DEV.browser).n}<br>▼ ${fs(r.down)} ▲ ${fs(r.up)} ◷ ${r.ping!=null?r.ping.toFixed(0):'-'}ms`;
+ tip.style.display='block';
+ tip.style.left=Math.min(px+14,$('#scatter').clientWidth-190)+'px';
+ tip.style.top=Math.max(py-64,4)+'px'}
+
+/* ---------- 流程 ---------- */
+function show(id){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==id))}
+function setPhase(txt,col){S.col=col;document.body.style.setProperty('--c','var('+col+')');$('#ph').textContent=txt;$('#pb').style.transform='scaleX(0)'}
+async function run(demo){S.abort=false;show('test');$('#srv2').textContent=demo?'DEMO':location.host;$('#p1').textContent=$('#p2').textContent=$('#p3').textContent='-';
+ $('#st').innerHTML='<i></i>'.repeat(6);$('#liveRank').textContent='';S.mbps=0;S.st.fill(0);
+ setPhase('CONNECTING…','--dl');const pg=await pingTest(demo);if(S.abort)return end();$('#p2').textContent=pg.jit.toFixed(1)+' ms';
+ const dur=CFG.dur||15;
+ setPhase('ROUND 1/2  ▼ DOWNLOAD','--dl');S.dir=-1;const dsrc=demo?sim(scales().d*.94):net(true);const d=await sample(dsrc,dur);const db=dsrc.bytes();
+ if(S.abort)return end();S.mbps=0;S.st.fill(0);await sleep(600);
+ setPhase('ROUND 2/2  ▲ UPLOAD','--ul');S.dir=1;const usrc=demo?sim(scales().u*.907):net(false);const u=await sample(usrc,dur);const ub=usrc.bytes();
+ if(S.abort)return end();S.mbps=0;S.st.fill(0);
+ if(!demo)fetch(`/result?ping=${pg.ms.toFixed(1)}&download=${d.avg.toFixed(2)}&upload=${u.avg.toFixed(2)}&downloadBytes=${Math.floor(db)}&uploadBytes=${Math.floor(ub)}`).catch(()=>{});
+ showResult({down:d.avg,up:u.avg,ping:pg.ms,jit:pg.jit,dc:d.ch,uc:u.ch,cv:Math.max(d.cv,u.cv),dShares:d.shares,uShares:u.shares,demo})}
+function end(){S.dir=1;S.mbps=0;S.st.fill(0);show('lobby')}
+
+/* ---------- 结算：评级 / 成就 / 3D 卡 ---------- */
+function rank(r){return tierOfScore(scoreRatio(ratioOf(r),r))}
+const SPEED_CLASSES=[1000,2500,5000,10000,20000,40000,50000,100000];
+const speedClass=b=>{let lab='<1';for(const c of SPEED_CLASSES)if(b>=c)lab=String(c/1000);
+ return b<1000?'<1 Gbps':lab+' Gbps+'};
+function achv(r){const b=Math.min(r.down,r.up),a=[speedClass(Math.max(r.down,r.up))],lo=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+ if(ratioOf(r)>=.91)a.push('LINE RATE');if(lo&&r.ping<1)a.push('LOOPBACK');if(r.jit<.5)a.push('ZERO JITTER');if(r.up>=r.down*.8)a.push('FULL DUPLEX');if(r.cv!=null&&r.cv<.05)a.push('ROCK STEADY');else if(r.cv>.15)a.push('WILD RIDE');return a}
+function verdict(r,t){const sc=scales(),rd=r.down/sc.d,ru=r.up/sc.u,weakDown=rd<ru,
+ side=weakDown?tr('down'):tr('up'),all=tiers(),idx=all.findIndex(x=>x.l==t.l),next=idx>0?all[idx-1]:null;
+ let head;
+ if(r.jit>Math.max(2,r.ping*.5))head=tr('vJitter')(r.jit.toFixed(1));
+ else if(r.cv>.15)head=tr('vCv')(stabScore(r.cv));
+ else if(next)head=tr('vGap')(side,next.l,fs(next.f*(weakDown?sc.d:sc.u)-(weakDown?r.down:r.up)));
+ else head=tr('vTop')(side);
+ return head+`<br>${tr('vScore')(scoreRatio(ratioOf(r),r),scaleLab(),Math.round(ratioOf(r)*100))} · 100GB ▼${durFmt(r.down)} ▲${durFmt(r.up)}`}
+let LAST;
+function showResult(r){r.at=new Date();LAST=r;S.dir=1;S.mbps=Math.min(r.down,r.up);const t=rank(r);show('result');document.body.style.setProperty('--c','var(--dl)');
+ const c=$('#card');c.style.setProperty('--tc',t.c);$('#badge').textContent=t.l;$('#tn').textContent=t.n+' · '+scoreRatio(ratioOf(r),r)+' '+tr('points');
+ $('#verdict').innerHTML=verdict(r,t);
+ $('#sbars').innerHTML=[['▼',r.dShares,'--dl'],['▲',r.uShares,'--ul']].map(([a,sh,v])=>sh?`<div class="sbar"><span>${a}</span><div class="segs">${sh.map(x=>`<i class="${x<1/12?'weak':''}" style="flex:${Math.max(x,.01)};background:var(${v})" title="${Math.round(x*100)}%"></i>`).join('')}</div><span>${effStreams(sh).toFixed(1)}/6</span></div>`:'').join('');
+ const _sd=streamDiag(r);$('#sdiag').textContent=_sd;$('#sdiag').style.display=_sd?'':'none';r.scale=CFG.scale;r.scaleDown=scales().d;r.scaleUp=scales().u;r.score=scoreRatio(ratioOf(r),r);r.rank=t.l;histPush(r);drawTrend();sfxResult(t.l);$('#r5').textContent=r.cv==null?'-':stabScore(r.cv)+' / 100';$('#demoMark').classList.toggle('on',!!r.demo);
+ $('#r1').textContent=fs(r.down);$('#r2').textContent=fs(r.up);$('#r3').textContent=r.ping.toFixed(1)+' ms';$('#r4').textContent=r.jit.toFixed(1)+' ms';
+ [[r.dc,'#c1','--dl'],[r.uc,'#c2','--ul']].forEach(([h,id,v])=>{if(h)curve(h,h.length,$(id),Math.max(...h)*1.15,cs(v))});
+ $('#ach').innerHTML=achv(r).map(a=>`<i>${a}</i>`).join('');$('#stamp').textContent=(r.demo?'DEMO · ':'')+fmtTime(r.at)+' · № '+serial(r);
+ const pb=pbLoad(),bb=Math.min(r.down,r.up);let pbTxt='',isPB=false;
+ if(r.demo)pbTxt=tr('demoNote');
+ else if(!pb){pbSave({down:r.down,up:r.up,at:r.at.toISOString()});pbTxt=tr('firstRec');isPB=true}
+ else{const pbB=Math.min(pb.down,pb.up);isPB=bb>pbB;
+  if(r.down>pb.down||r.up>pb.up)pbSave({down:Math.max(pb.down,r.down),up:Math.max(pb.up,r.up),at:r.at.toISOString()});
+  pbTxt=isPB?tr('pbGap')(((bb/pbB-1)*100).toFixed(1)):`PB ${fs(pbB)} · ${tr('pbOf')(Math.round(bb/pbB*100))}`}
+ r.isPB=isPB;$('#pbLine').textContent=(isPB?'🏆 ':'')+pbTxt;$('#pbRibbon').classList.toggle('on',isPB);pbLobby();
+ const b=$('#badge');b.style.animation='none';b.offsetWidth;b.style.animation=''}
+function tilt(x,y){const c=$('#card');c.style.setProperty('--rx',(-y)+'deg');c.style.setProperty('--ry',x+'deg');c.style.setProperty('--sx',x*3)}
+const cl=(v,m)=>Math.max(-m,Math.min(m,v));
+addEventListener('deviceorientation',e=>{if(e.gamma!=null)tilt(cl(e.gamma,20),cl((e.beta||0)-45,20))});
+addEventListener('pointermove',e=>{if(!$('#result').classList.contains('on'))return;tilt(cl((e.clientX/innerWidth-.5)*40,20),cl((e.clientY/innerHeight-.5)*40,20))});
+function save(){const r=LAST,t=rank(r),c=document.createElement('canvas');c.width=720;c.height=1120;const x=c.getContext('2d');
+ x.fillStyle=cs('--bg');x.fillRect(0,0,720,1120);x.strokeStyle=t.c;x.lineWidth=6;x.strokeRect(30,30,660,1060);x.textAlign='center';
+ x.fillStyle=cs('--mut');x.font='28px monospace';x.fillText('OPENSPEEDTEST-R · MATCH RESULT',360,110);
+ x.fillStyle=t.c;x.font='bold 340px monospace';x.fillText(t.l,360,460);x.font='bold 40px monospace';x.fillText(t.n,360,530);
+ x.fillStyle=cs('--fg');x.font='bold 44px monospace';[['▼ DOWN',fs(r.down)],['▲ UP',fs(r.up)],['◷ PING',r.ping.toFixed(1)+' ms'],['~ JITTER',r.jit.toFixed(1)+' ms']].forEach(([a,b],i)=>{const y=[590,740,900,960][i];x.textAlign='left';x.fillText(a,90,y);x.textAlign='right';x.fillText(b,630,y)});
+ [[r.dc,'--dl',605],[r.uc,'--ul',755]].forEach(([h,v,y])=>{if(!h)return;const t=document.createElement('canvas');t.width=540;t.height=80;curve(h,h.length,t,Math.max(...h)*1.15,cs(v));x.drawImage(t,90,y)});
+ x.textAlign='center';x.fillStyle=t.c;x.font='30px monospace';x.fillText(achv(r).join('  '),360,1042);
+ x.fillStyle=cs('--fg');x.font='26px monospace';x.fillText(verdict(r,t).replace(/<br>/,' · '),360,978);
+ x.fillStyle=cs('--mut');x.font='24px monospace';x.fillText(streamDiag(r),360,1012);
+ x.fillStyle=cs('--mut');x.font='24px monospace';x.fillText((r.demo?'DEMO · ':'')+fmtTime(r.at||new Date())+' · № '+serial(r),360,1065);
+ if(r.demo){x.save();x.translate(360,560);x.rotate(-.42);x.globalAlpha=.12;x.fillStyle='#fff';x.font='900 150px monospace';x.fillText('DEMO',0,0);x.restore()}
+ if(r.isPB){x.save();x.translate(600,120);x.rotate(.6);x.fillStyle=t.c;x.fillRect(-140,-26,280,52);x.fillStyle='#000';x.font='900 30px monospace';x.fillText('🏆 NEW PB',0,10);x.restore()}
+ c.toBlob(async b=>{const name='speedtest-'+fileTime(r.at||new Date())+'.png',f=new File([b],name,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:tr('shareTitle')});return}catch(e){if(e.name=='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()})}
+
+/* ---------- 事件 ---------- */
+async function perm(){try{if(DeviceOrientationEvent?.requestPermission)await DeviceOrientationEvent.requestPermission()}catch{}}
+function syncOptSelects(){document.querySelectorAll('#tabGeneral .setRow').forEach(row=>{
+ const grp=[...row.children].find(e=>e.tagName=='DIV'&&e.querySelectorAll('button.switch').length>1);if(!grp)return;
+ grp.classList.add('optGroup');const btns=[...grp.querySelectorAll('button.switch')];
+ let drop=row.querySelector('.optDrop');
+ if(!drop){drop=document.createElement('div');drop.className='optDrop';
+  drop.innerHTML='<button class="optBtn"></button><div class="optMenu"></div>';row.appendChild(drop);
+  drop.querySelector('.optBtn').onclick=e=>{e.stopPropagation();
+   document.querySelectorAll('.optDrop.open').forEach(d=>{if(d!==drop)d.classList.remove('open')});
+   drop.classList.toggle('open')}}
+ const on=Math.max(0,btns.findIndex(b=>b.classList.contains('on')));
+ const ob=drop.querySelector('.optBtn');ob.textContent=btns[on].textContent.trim();
+ ob.disabled=row.classList.contains('dim');
+ drop.querySelector('.optMenu').innerHTML=btns.map((b,i)=>
+  `<button class="optItem${i==on?' on':''}" data-i="${i}"${b.disabled?' disabled':''}>${b.textContent.trim()}</button>`).join('');
+ drop.querySelectorAll('.optItem').forEach(it=>it.onclick=()=>{drop.classList.remove('open');
+  const b=btns[+it.dataset.i];if(b&&!b.disabled)b.click()})})}
+document.addEventListener('click',()=>document.querySelectorAll('.optDrop.open').forEach(d=>d.classList.remove('open')));
+function applyCfg(){soundOn=CFG.sound;document.body.dataset.theme=CFG.theme;
+ document.documentElement.lang=CFG.lang=='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=tr(e.dataset.i18n));
+ document.querySelectorAll('[data-i18n-html]').forEach(e=>e.innerHTML=tr(e.dataset.i18nHtml));
+ document.querySelectorAll('[data-transport]').forEach(b=>b.classList.toggle('on',b.dataset.transport==CFG.transport));
+ document.querySelectorAll('[data-appproto]').forEach(b=>b.classList.toggle('on',b.dataset.appproto==CFG.appProto));
+ document.querySelectorAll('[data-fps]').forEach(b=>b.classList.toggle('on',b.dataset.fps==String(CFG.fps)));
+ document.querySelectorAll('[data-bgstyle]').forEach(b=>b.classList.toggle('on',b.dataset.bgstyle==CFG.bgStyle));
+ document.querySelectorAll('[data-dur]').forEach(b=>b.classList.toggle('on',+b.dataset.dur==CFG.dur));
+ document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang==CFG.lang));
+ const bgBtn=$('#setBg');bgBtn.textContent=CFG.bg?tr('on'):tr('off');bgBtn.classList.toggle('on',CFG.bg);
+ cv.style.display=CFG.bg?'':'none';
+ document.querySelectorAll('[data-bgstyle],[data-fps]').forEach(b=>b.disabled=!CFG.bg);
+ $('#bgStyleRow').classList.toggle('dim',!CFG.bg);$('#fpsRow').classList.toggle('dim',!CFG.bg);
+ document.body.classList.toggle('noToastAnim',!CFG.animToast);
+ const taBtn=$('#setToastAnim');taBtn.textContent=CFG.animToast?tr('on'):tr('off');taBtn.classList.toggle('on',CFG.animToast);
+ document.querySelectorAll('[data-scalemode]').forEach(b=>b.classList.toggle('on',b.dataset.scalemode==CFG.scaleMode));
+ $('#symBox').style.display=CFG.scaleMode=='asym'?'none':'';$('#asymBox').style.display=CFG.scaleMode=='asym'?'':'none';
+ const pairs=['1000/100','1000/50','500/50','2000/200'],curPair=CFG.scaleDown+'/'+CFG.scaleUp;
+ document.querySelectorAll('#pairPreset button[data-pair]:not([data-pair="custom"])').forEach(b=>b.classList.toggle('on',!CFG.scalePairCustom&&b.dataset.pair==curPair));
+ $('#pairCustomTag').classList.toggle('on',!!CFG.scalePairCustom||!pairs.includes(curPair));
+ if(CFG.scalePairCustom||!pairs.includes(curPair)){$('#cfgDown').value=CFG.scaleDown;$('#cfgUp').value=CFG.scaleUp}
+ const presets=[1000,2500,5000,10000,25000,100000],isCustom=scaleCustomMode||!presets.includes(CFG.scale);
+ $('#scaleCustomTag').classList.toggle('on',isCustom);
+ if(isCustom)$('#cfgCustom').value=CFG.scale/1000;
+ $('#pScale').textContent=CFG.scaleMode=='asym'?CFG.scaleDown+'/'+CFG.scaleUp:labOf(CFG.scale);
+ $('#cfgLine').textContent=tr('scale')+' '+scaleLab()+' · S+ ≥ '+(CFG.scaleMode=='asym'?'▼'+fs(CFG.scaleDown*.91)+' ▲'+fs(CFG.scaleUp*.91):fs(CFG.scale*.91));
+ document.querySelectorAll('#scalePreset button[data-scale]:not([data-scale="custom"])').forEach(b=>b.classList.toggle('on',!scaleCustomMode&&+b.dataset.scale==CFG.scale));
+ $('#tierBody').innerHTML=tiers().map(t=>`<tr><td style="color:${t.c};font-weight:900">${t.l} ${t.n}</td><td>${t.f?Math.round(t.f*100)+'%+':'<25%'}</td><td>${t.f?(CFG.scaleMode=='asym'?'▼'+fs(scales().d*t.f)+' ▲'+fs(scales().u*t.f):fs(t.m)+'+'):'-'}</td><td>${t.sc}</td></tr>`).join('');
+ const ss=$('#setSound');ss.textContent=CFG.sound?tr('on'):tr('off');ss.classList.toggle('on',CFG.sound);
+ document.querySelectorAll('[data-themeopt]').forEach(b=>b.classList.toggle('on',b.dataset.themeopt==CFG.theme));
+ $('#dataCount').textContent=tr('dataCount')(histLoad().length,!!pbLoad());
+ document.querySelectorAll('[data-unit]').forEach(b=>b.classList.toggle('on',b.dataset.unit==CFG.unit));
+ document.querySelectorAll('[data-disp]').forEach(b=>b.classList.toggle('on',b.dataset.disp==(CFG.dispMode||'cum')));
+ $('#unit').textContent=CFG.unit=='byte'?'MB/s':'Mbps';syncOptSelects();pbLobby();drawTrend()}
+$('#srv').textContent=location.host;applyCfg();pbLobby();drawTrend();
+addEventListener('resize',()=>{drawTrend();if($('#history').classList.contains('on'))drawScatter()});
+$('#histBtn').onclick=openHistory;
+$('#hBack').onclick=()=>{show('lobby');drawTrend()};
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{H.mode=b.dataset.mode;CFG.histMode=H.mode;cfgSave();
+ document.querySelectorAll('[data-mode]').forEach(o=>o.classList.toggle('on',o==b));drawScatter()});
+$('#hScale').onclick=e=>{H.log=!H.log;CFG.histLog=H.log;cfgSave();e.target.classList.toggle('on',H.log);e.target.textContent=H.log?tr('logAxis'):tr('linAxis');drawScatter()};
+$('#hReset').onclick=()=>{H.zoom=null;drawScatter()};
+$('#hPreview').onclick=e=>{H.preview=!H.preview;H.zoom=null;e.target.classList.toggle('on',H.preview);drawScatter();renderTable()};
+$('#hCsv').onclick=()=>{const h=histLoad();if(!h.length)return alert(tr('noExport'));
+ const csv='time,download_mbps,upload_mbps,ping_ms,jitter_ms,cv,device,host\n'+h.map(r=>[r.at,r.down.toFixed(2),r.up.toFixed(2),r.ping?.toFixed(1),r.jit?.toFixed(2),r.cv?.toFixed(3),r.dev||'',r.host||''].join(',')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='openspeedtest-history.csv';a.click()};
+$('#hTable').onclick=e=>{const i=e.target.dataset&&e.target.dataset.del;if(i==null||H.preview)return;
+ const h=histLoad();h.splice(+i,1);try{localStorage.setItem('ost-r-hist-v1',JSON.stringify(h))}catch{}drawScatter();renderTable();drawTrend()};
+(()=>{const c=$('#scatter');let downAt=null;
+ const pos=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ c.addEventListener('pointerdown',e=>{downAt=pos(e);H.drag=null;c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointermove',e=>{const[x,y]=pos(e);
+  if(downAt&&Math.abs(x-downAt[0])>6){H.drag=[downAt[0],x];drawScatter()}else if(!downAt)tipAt(x,y)});
+ c.addEventListener('pointerup',e=>{const[x,y]=pos(e);
+  if(H.drag&&H.plot&&Math.abs(H.drag[1]-H.drag[0])>24){const{L,R,t0,t1}=H.plot;
+   const conv=px=>t0+(px-L)/(R-L)*(t1-t0);
+   H.zoom=[conv(Math.min(...H.drag)),conv(Math.max(...H.drag))];H.drag=null;drawScatter()}
+  else{H.drag=null;drawScatter();tipAt(x,y)}
+  downAt=null});
+ c.addEventListener('pointerleave',()=>{$('#tip').style.display='none'});
+ c.addEventListener('dblclick',()=>{H.zoom=null;drawScatter()})})();
+$('#go').onclick=async()=>{await perm();run(false)};
+$('#demo').onclick=async()=>{await perm();run(true)};
+$('#prev').onclick=async()=>{await perm();showResult({down:scales().d*.94,up:scales().u*.907,ping:.4,jit:.1,dc:synth(scales().d*.94),uc:synth(scales().u*.907),cv:.032,demo:true,dShares:[.19,.18,.07,.19,.18,.19],uShares:[.17,.17,.16,.17,.16,.17]})};
+$('#abort').onclick=()=>{S.abort=true};
+$('#again').onclick=()=>show('lobby');
+$('#save').onclick=save;
+$('#copy').onclick=async e=>{const r=LAST,t=rank(r),txt=`**OPENSPEEDTEST-R · ${t.l} ${t.n}**${r.demo?' (DEMO)':''}${r.isPB?' 🏆 NEW PB':''}\n\n${tr('copyHead')}\n|---|---|---|---|---|\n| ${fs(r.down)} | ${fs(r.up)} | ${r.ping.toFixed(1)} ms | ${r.jit.toFixed(1)} ms | ${r.cv==null?'-':stabScore(r.cv)+' / 100'} |\n\n${verdict(r,t).replace(/<br>/,' · ')}\n${streamDiag(r)?streamDiag(r)+'\n':''}${fmtTime(r.at)} · № ${serial(r)}`;
+ try{await navigator.clipboard.writeText(txt)}catch{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}
+ e.target.textContent=tr('copied');setTimeout(()=>e.target.textContent=tr('copy'),1500)};
+$('#setBtn').onclick=()=>{show('settings');applyCfg()};
+$('#setBack').onclick=()=>{show('lobby');drawTrend()};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-tab]').forEach(o=>o.classList.toggle('on',o==b));
+ document.querySelectorAll('.tabPage').forEach(pg=>pg.classList.toggle('on',pg.id==b.dataset.tab))});
+document.querySelectorAll('[data-scalemode]').forEach(b=>b.onclick=()=>{CFG.scaleMode=b.dataset.scalemode;cfgSave();applyCfg()});
+document.querySelectorAll('#pairPreset button[data-pair]:not([data-pair="custom"])').forEach(b=>b.onclick=()=>{const[d,u]=b.dataset.pair.split('/').map(Number);CFG.scaleDown=d;CFG.scaleUp=u;CFG.scalePairCustom=false;cfgSave();applyCfg()});
+$('#pairCustomTag').onclick=()=>{CFG.scalePairCustom=true;cfgSave();applyCfg();$('#cfgDown').focus();$('#cfgDown').select()};
+$('#cfgPairBtn').onclick=()=>{const d=parseFloat($('#cfgDown').value),u=parseFloat($('#cfgUp').value);
+ if(!(d>=1&&d<=100000&&u>=1&&u<=100000))return alert(tr('pairAlert'));
+ CFG.scaleDown=Math.round(d);CFG.scaleUp=Math.round(u);CFG.scalePairCustom=true;cfgSave();applyCfg()};
+document.querySelectorAll('#scalePreset button[data-scale]:not([data-scale="custom"])').forEach(b=>b.onclick=()=>{scaleCustomMode=false;CFG.scaleCustom=false;CFG.scale=+b.dataset.scale;cfgSave();applyCfg()});
+$('#scaleCustomTag').onclick=()=>{scaleCustomMode=true;applyCfg();$('#cfgCustom').focus();$('#cfgCustom').select()};
+$('#cfgCustomBtn').onclick=()=>{const v=parseFloat($('#cfgCustom').value);
+ if(!(v>0&&v<=1000))return alert(tr('customAlert'));
+ scaleCustomMode=true;CFG.scaleCustom=true;CFG.scale=Math.round(v*1000);cfgSave();applyCfg()};
+document.querySelectorAll('[data-appproto]').forEach(b=>b.onclick=()=>{CFG.appProto=b.dataset.appproto;cfgSave();applyCfg()});
+document.querySelectorAll('[data-disp]').forEach(b=>b.onclick=()=>{CFG.dispMode=b.dataset.disp;cfgSave();applyCfg()});
+document.querySelectorAll('[data-unit]').forEach(b=>b.onclick=()=>{CFG.unit=b.dataset.unit;cfgSave();applyCfg();
+ if($('#history').classList.contains('on')){drawScatter();renderTable()}});
+document.querySelectorAll('[data-transport]:not([disabled])').forEach(b=>b.onclick=()=>{CFG.transport=b.dataset.transport;cfgSave();applyCfg()});
+document.querySelectorAll('[data-appproto]:not([disabled])').forEach(b=>b.onclick=()=>{CFG.appProto=b.dataset.appproto;cfgSave();applyCfg()});
+document.querySelectorAll('[data-fps]').forEach(b=>b.onclick=()=>{CFG.fps=b.dataset.fps=='auto'?'auto':+b.dataset.fps;cfgSave();applyCfg()});
+document.querySelectorAll('[data-bgstyle]').forEach(b=>b.onclick=()=>{CFG.bgStyle=b.dataset.bgstyle;cfgSave();applyCfg()});
+document.querySelectorAll('[data-dur]').forEach(b=>b.onclick=()=>{CFG.dur=+b.dataset.dur;cfgSave();applyCfg()});
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{CFG.lang=b.dataset.lang;cfgSave();applyCfg();
+ if($('#history').classList.contains('on')){drawScatter();renderTable()}});
+$('#setBg').onclick=()=>{CFG.bg=!CFG.bg;cfgSave();applyCfg()};
+$('#setToastAnim').onclick=()=>{CFG.animToast=!CFG.animToast;cfgSave();applyCfg()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');
+ if(!b||b.disabled||b.id=='setSound')return;sfxClick()},true); // 与音效设置联动，关音效则无点击音
+$('#setSound').onclick=()=>{CFG.sound=!CFG.sound;cfgSave();applyCfg();if(CFG.sound)sfxMile(3)};
+document.querySelectorAll('[data-themeopt]').forEach(b=>b.onclick=()=>{CFG.theme=b.dataset.themeopt;cfgSave();applyCfg()});
+$('#clearHist').onclick=()=>{if(!confirm(tr('clearConfirm')))return;try{localStorage.removeItem('ost-r-hist-v1');localStorage.removeItem('ost-r-pb-v1')}catch{}pbLobby();drawTrend()};
+$('#setCsv').onclick=()=>$('#hCsv').click();
+$('#setClear').onclick=()=>$('#clearHist').click();
+$('#setReset').onclick=()=>{CFG={...CFG_DEF,lang:CFG.lang};scaleCustomMode=false;cfgSave();applyCfg()};
+addEventListener('pagehide',cfgSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)cfgSave()});
+if(/[?&]run/i.test(location.search))run(false);
+</script>
+</body>
+</html>

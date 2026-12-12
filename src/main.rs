@@ -26,13 +26,54 @@ static TOTAL_RECEIVED_BYTES: AtomicU64 = AtomicU64::new(0); // 累计接收字�
 #[folder = "static/"]
 struct Assets;
 
-// --- 静态文件处理 ---
+// --- Web UI 选择：static/ 下每个含 index.html 的子目录是一套 UI ---
+static WEBUI: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+fn available_uis() -> Vec<String> {
+    let mut uis: Vec<String> = Assets::iter()
+        .filter_map(|p| p.strip_suffix("/index.html").map(|d| d.to_string()))
+        .filter(|d| !d.contains('/'))
+        .collect();
+    uis.sort();
+    uis
+}
+
+fn parse_webui() -> String {
+    let mut ui = "arena".to_string(); // 默认 arena
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        if arg == "--webui" {
+            match args.next() {
+                Some(v) => ui = v,
+                None => {
+                    eprintln!("❌ --webui 需要一个参数，可用 UI: {}", available_uis().join(", "));
+                    std::process::exit(2);
+                }
+            }
+        } else if let Some(v) = arg.strip_prefix("--webui=") {
+            ui = v.to_string();
+        } else if arg == "-h" || arg == "--help" {
+            println!("用法: openspeedtest-r [--webui <名称>]");
+            println!("  --webui <名称>  选择 Web UI（默认 arena），可用: {}", available_uis().join(", "));
+            std::process::exit(0);
+        } else {
+            eprintln!("❌ 未知参数: {}（--help 查看用法）", arg);
+            std::process::exit(2);
+        }
+    }
+    if !available_uis().contains(&ui) {
+        eprintln!("❌ 未知 Web UI: {}，可用: {}", ui, available_uis().join(", "));
+        std::process::exit(2);
+    }
+    ui
+}
+
+// --- 静态文件处理：按所选 UI 目录为根 ---
 async fn static_handler(Path(path): Path<String>) -> impl IntoResponse {
-    let path = if path.is_empty() {
-        "index.html"
-    } else {
-        path.as_str()
-    };
+    let ui = WEBUI.get().map(|s| s.as_str()).unwrap_or("arena");
+    let rel = if path.is_empty() { "index.html" } else { path.as_str() };
+    let path = format!("{}/{}", ui, rel);
+    let path = path.as_str();
 
     if let Some(file) = Assets::get(path) {
         let mime = mime_guess::from_path(path).first_or_octet_stream();
@@ -358,7 +399,10 @@ fn print_banner() {
 
 #[tokio::main(flavor = "multi_thread", worker_threads = 8)]
 async fn main() {
+    let ui = parse_webui();
+    let _ = WEBUI.set(ui.clone());
     print_banner();
+    println!("🎨 Web UI: {}（--webui 切换，可用: {}）", ui, available_uis().join(", "));
     print_network_interfaces();
 
     // 端口回退功能：从 3000 到 3009
