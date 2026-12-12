@@ -69,7 +69,7 @@ jobs:
             zigbuild: true
           - platform: macos-arm64
             target: aarch64-apple-darwin
-            runner: macos-14
+            runner: macos-latest
             zigbuild: false
     steps:
       - uses: actions/checkout@v5
