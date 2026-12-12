@@ -150,12 +150,12 @@ fn print_network_interfaces() {
 }
 // --- /upload: 空字节响应，POST ---
 async fn upload_handler(body: Body) -> impl IntoResponse {
-   tokio::task::spawn(async move {
-        let _ = body.into_data_stream()
-            .ready_chunks(6)
-            .for_each(|_chunks| async {})
-            .await;
-    });
+    // 收完 body 再响应。原实现 spawn 后台 drain + 立即响应：
+    // 客户端收到响应即计数/发下一请求，body 还在路上，测量失真；
+    // 且每请求多一个 spawn 任务。排查数据见 docs/perf-upload.md。
+    let _ = body.into_data_stream()
+        .for_each(|_chunk| async {})
+        .await;
 
     (
         [(axum::http::header::CONTENT_TYPE, "text/plain")],
@@ -449,7 +449,6 @@ async fn main() {
         .route("/{*path}", get(static_handler));
 
     let app = app.into_make_service_with_connect_info::<SocketAddr>();
-
 
     let addr = bound_addr.unwrap();
     println!("\n✅ 服务启动成功（IPv4+IPv6）：http://{}/", addr);
