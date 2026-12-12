@@ -4,11 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>OPENSPEEDTEST-R · GAME UI</title>
+<link rel="stylesheet" href="fonts.css">
 <style>
 :root{--bg:#0b1118;--panel:#121b26;--fg:#e6f1ff;--mut:#7c8da3;--dl:#22d3ee;--ul:#fbbf24;color-scheme:dark}
 body[data-theme=warm]{--bg:#16081c;--panel:#22102b;--fg:#ffeede;--mut:#a888a8;--dl:#ff7a1a;--ul:#ff3ea5}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.4 var(--font-stack);overflow:hidden}
 #bg{position:fixed;inset:0;width:100%;height:100%}
 main{position:relative;height:100dvh;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);display:flex;flex-direction:column}
 section{display:none;flex:1;flex-direction:column;min-height:0}
@@ -16,16 +17,16 @@ section.on{display:flex}
 .top{display:flex;justify-content:space-between;padding:10px 0;color:var(--mut);font-size:12px}
 .live{color:var(--dl)}
 .sp{flex:1}
-h1{margin:0;font:700 clamp(26px,9vw,40px)/1.1 ui-monospace,monospace;letter-spacing:.04em}
+h1{margin:0;font:700 clamp(26px,9vw,40px)/1.1 var(--font-stack);letter-spacing:.04em}
 h1 small{display:block;color:var(--mut);font-size:12px;letter-spacing:.3em;font-weight:400;margin-top:8px}
-.btn{min-height:52px;border:1px solid var(--c,var(--dl));background:#0006;color:var(--c,var(--dl));font:700 16px ui-monospace,monospace;letter-spacing:.2em;width:100%;
+.btn{min-height:52px;border:1px solid var(--c,var(--dl));background:#0006;color:var(--c,var(--dl));font:700 16px var(--font-stack);letter-spacing:.2em;width:100%;
  clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
 .btn.pri{background:var(--c,var(--dl));color:var(--bg)}
 .row{display:flex;gap:10px;margin-top:10px}
 .phase{font-size:12px;letter-spacing:.2em;color:var(--c)}
 .bar{height:4px;background:#ffffff1a;margin:8px 0}
 .bar i{display:block;height:100%;width:100%;background:var(--c);transform:scaleX(0);transform-origin:left;will-change:transform}
-.big{font:700 clamp(56px,22vw,96px)/1 ui-monospace,monospace;font-variant-numeric:tabular-nums;text-align:center;color:var(--c);text-shadow:0 0 24px color-mix(in srgb,var(--c) 50%,transparent)}
+.big{font:700 clamp(56px,22vw,96px)/1 var(--font-stack);font-variant-numeric:tabular-nums;text-align:center;color:var(--c);text-shadow:0 0 24px color-mix(in srgb,var(--c) 50%,transparent)}
 .unit{text-align:center;color:var(--mut);letter-spacing:.3em}
 .mini{display:flex;justify-content:space-between;margin:12px 0;padding:10px 12px;background:#0008;border:1px solid #ffffff14;font-size:12px}
 .mini b{color:var(--fg)}
@@ -42,7 +43,7 @@ h1 small{display:block;color:var(--mut);font-size:12px;letter-spacing:.3em;font-
  background:linear-gradient(115deg,transparent 35%,#fff7 50%,transparent 65%) calc(50% + var(--sx,0)*1%) 0/260% 100%}
 .cap{color:var(--mut);font-size:11px;letter-spacing:.3em}
 .cc{display:block;width:100%;height:28px;margin:2px 0 4px}
-.badge{font:900 clamp(60px,20vw,92px)/1 ui-monospace,monospace;color:var(--tc);text-shadow:0 0 30px var(--tc);margin:6px 0 0;transform:translateZ(40px);animation:slam .5s cubic-bezier(.2,1.6,.4,1)}
+.badge{font:900 clamp(60px,20vw,92px)/1 var(--font-stack);color:var(--tc);text-shadow:0 0 30px var(--tc);margin:6px 0 0;transform:translateZ(40px);animation:slam .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes slam{from{transform:translateZ(40px) scale(2.5);opacity:0}}
 .tn{color:var(--tc);letter-spacing:.4em;font-weight:700;margin-bottom:14px}
 .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #ffffff14;font-size:15px}
@@ -54,7 +55,7 @@ h1 small{display:block;color:var(--mut);font-size:12px;letter-spacing:.3em;font-
 .kv2{display:flex;gap:14px}.kv2 .kv{flex:1}
 .pbRibbon{position:absolute;top:22px;right:-38px;transform:rotate(35deg);background:var(--tc);color:#000;font-weight:900;font-size:12px;letter-spacing:.15em;padding:5px 44px;display:none;z-index:2}
 .pbRibbon.on{display:block}
-.demoMark{position:absolute;inset:0;display:none;place-items:center;font:900 64px ui-monospace,monospace;letter-spacing:.2em;color:#fff;opacity:.10;transform:rotate(-24deg);pointer-events:none;z-index:2}
+.demoMark{position:absolute;inset:0;display:none;place-items:center;font:900 64px var(--font-stack);letter-spacing:.2em;color:#fff;opacity:.10;transform:rotate(-24deg);pointer-events:none;z-index:2}
 .demoMark.on{display:grid}
 .phaserow{display:flex;justify-content:space-between;align-items:baseline}
 #liveRank{color:var(--c);font-weight:900;font-size:18px;text-shadow:0 0 14px var(--c)}
@@ -69,7 +70,7 @@ h1 small{display:block;color:var(--mut);font-size:12px;letter-spacing:.3em;font-
 .sbar .segs i{display:block;height:100%;opacity:.9}
 .sbar .segs i.weak{background:#ff3b3b!important}
 .sdiag{color:var(--mut);font-size:11px;text-align:center;margin-top:4px}
-.chip{background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);font:700 13px ui-monospace,monospace;padding:6px 8px;cursor:pointer}
+.chip{background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);font:700 13px var(--font-stack);padding:6px 8px;cursor:pointer}
 .chip.on{color:var(--fg);border-bottom-color:var(--dl)}
 .hCtl{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0 10px}
 .hCtl .sep{width:1px;height:18px;background:#ffffff2a;margin:0 6px}
@@ -92,25 +93,25 @@ h1 small{display:block;color:var(--mut);font-size:12px;letter-spacing:.3em;font-
 .setRow{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 2px;border-bottom:1px solid #ffffff12}
 .setRow small{display:block;color:var(--mut);margin-top:3px;line-height:1.6}
 .preset{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.preset button{min-height:46px;padding:0 18px;background:#0008;border:1px solid #ffffff2a;color:var(--fg);font:700 15px ui-monospace,monospace;cursor:pointer}
+.preset button{min-height:46px;padding:0 18px;background:#0008;border:1px solid #ffffff2a;color:var(--fg);font:700 15px var(--font-stack);cursor:pointer}
 .preset button.on{border-color:var(--dl);color:var(--dl);box-shadow:0 0 14px #22d3ee44}
-.switch{min-width:74px;min-height:40px;background:#0008;border:1px solid #ffffff2a;color:var(--mut);font:700 13px ui-monospace,monospace;cursor:pointer}
+.switch{min-width:74px;min-height:40px;background:#0008;border:1px solid #ffffff2a;color:var(--mut);font:700 13px var(--font-stack);cursor:pointer}
 .switch.on{border-color:var(--dl);color:var(--dl)}
 .switch:disabled{opacity:.3;pointer-events:none}.setRow.dim{opacity:.45}
 .optDrop{display:none;position:relative}
-.optBtn{min-width:140px;min-height:40px;background:#0008;border:1px solid #ffffff2a;color:var(--fg);font:700 13px ui-monospace,monospace;padding:0 28px 0 12px;text-align:left;cursor:pointer;position:relative}
+.optBtn{min-width:140px;min-height:40px;background:#0008;border:1px solid #ffffff2a;color:var(--fg);font:700 13px var(--font-stack);padding:0 28px 0 12px;text-align:left;cursor:pointer;position:relative}
 .optBtn::after{content:'▾';position:absolute;right:10px;color:var(--dl)}
 .optBtn:disabled{opacity:.35;pointer-events:none}
 .optMenu{display:none;position:absolute;right:0;top:calc(100% + 4px);min-width:160px;background:var(--panel);border:1px solid #ffffff2a;box-shadow:0 12px 32px #000a;z-index:20;padding:4px}
 .optDrop.open .optMenu{display:block}
-.optItem{display:block;width:100%;min-height:38px;background:none;border:0;color:var(--mut);font:700 13px ui-monospace,monospace;text-align:left;padding:0 12px;cursor:pointer}
+.optItem{display:block;width:100%;min-height:38px;background:none;border:0;color:var(--mut);font:700 13px var(--font-stack);text-align:left;padding:0 12px;cursor:pointer}
 .optItem.on{color:var(--dl);background:#ffffff10}
 .optItem:disabled{opacity:.3;pointer-events:none}
 @media(max-width:640px){.optGroup{display:none!important}.optDrop{display:block}} /* 窄屏：通用选项退化为自绘下拉框 */
 .tierTbl{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
 .tierTbl td,.tierTbl th{padding:8px 6px;border-bottom:1px solid #ffffff12;text-align:left;font-size:13px}
 .tierTbl th{color:var(--mut);font-weight:400}
-.setInput{background:#0008;border:1px solid #ffffff2a;color:var(--fg);font:700 15px ui-monospace,monospace;padding:10px;width:110px}
+.setInput{background:#0008;border:1px solid #ffffff2a;color:var(--fg);font:700 15px var(--font-stack);padding:10px;width:110px}
 .lobbyWrap,.testWrap{flex:1;display:flex;flex-direction:column;min-height:0}
 .testLeft,.testRight{display:flex;flex-direction:column;flex:1;min-height:0}
 .lobbyWrap>div:first-child{flex:1;display:flex;flex-direction:column;justify-content:center}
@@ -136,7 +137,7 @@ h1 small{display:block;color:var(--mut);font-size:12px;letter-spacing:.3em;font-
 .foot{padding:12px 0}
 /* 阈值章节提示：淡入淡出 */
 #toast{will-change:transform,opacity;position:fixed;left:0;right:0;top:40%;transform:translateY(-50%);text-align:center;pointer-events:none;opacity:0;z-index:5;padding:0 16px}
-#toast b{display:block;font:700 clamp(24px,8vw,38px) ui-monospace,monospace;letter-spacing:.14em;color:var(--tc);text-shadow:0 0 22px var(--tc)}
+#toast b{display:block;font:700 clamp(24px,8vw,38px) var(--font-stack);letter-spacing:.14em;color:var(--tc);text-shadow:0 0 22px var(--tc)}
 #toast small{display:block;color:var(--fg);opacity:.7;letter-spacing:.3em;margin-top:8px;font-size:12px}
 #toast.go{animation:fade 2.6s ease-in-out}
 @keyframes fade{0%{opacity:0;transform:translateY(calc(-50% + 10px)) scale(.96)}20%,70%{opacity:1;transform:translateY(-50%)}100%{opacity:0;transform:translateY(calc(-50% - 8px))}}
@@ -225,7 +226,7 @@ body.noToastAnim .badge{animation:none}
  </section>
  <section id="history">
   <div class="top"><button class="chip" id="hBack" data-i18n="back">← 返回</button><span id="hCount"></span></div>
-  <div style="font:700 22px ui-monospace,monospace;letter-spacing:.06em">RESULTS HISTORY</div>
+  <div style="font:700 22px var(--font-stack);letter-spacing:.06em">RESULTS HISTORY</div>
   <div class="hCtl">
    <button class="chip on" data-mode="down">▼ Download</button>
    <button class="chip" data-mode="up">▲ Upload</button>
@@ -243,7 +244,7 @@ body.noToastAnim .badge{animation:none}
  </section>
  <section id="settings">
   <div class="top"><button class="chip" id="setBack" data-i18n="back">← 返回</button><span>CONFIG</span></div>
-  <div style="font:700 22px ui-monospace,monospace;letter-spacing:.06em">SETTINGS</div>
+  <div style="font:700 22px var(--font-stack);letter-spacing:.06em">SETTINGS</div>
   <div class="tabs">
    <button class="chip on" data-tab="tabRate" data-i18n="tabRate">评级标尺</button>
    <button class="chip" data-tab="tabGeneral" data-i18n="tabGeneral">通用</button>
@@ -284,6 +285,8 @@ body.noToastAnim .badge{animation:none}
    <div class="setRow"><div><span data-i18n="sound">音效</span><small data-i18n="soundHint">里程碑琶音、抖动告警、结算小号（WebAudio 合成）</small></div><button class="switch" id="setSound">关</button></div>
    <div class="setRow"><div><span data-i18n="theme">主题</span><small data-i18n="themeHint">淑女蓝（蓝/黄）/ 猛男粉（橙/粉）</small></div>
     <div style="display:flex;gap:8px"><button class="switch" data-themeopt="cool" data-i18n="cool">淑女蓝</button><button class="switch" data-themeopt="warm" data-i18n="warm">猛男粉</button></div></div>
+   <div class="setRow"><div><span data-i18n="font">字体</span><small data-i18n="fontHint">MiSans 内置；鸿蒙在线加载（需联网）</small></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-fontopt="misans" data-i18n="fontMisans">MiSans</button><button class="switch" data-fontopt="harmony" data-i18n="fontHarmony">鸿蒙</button><button class="switch" data-fontopt="system" data-i18n="fontSystem">系统默认</button></div></div>
    <div class="setRow"><div><span data-i18n="unit">速率单位</span><small data-i18n="unitHint">比特 / 字节</small></div>
     <div style="display:flex;gap:8px"><button class="switch" data-unit="bit">Mbps/Gbps</button><button class="switch" data-unit="byte">MB/s·GB/s</button></div></div>
    <div class="setRow"><div><span data-i18n="dispAlgo">速度显示</span><small data-i18n="dispHint">仅影响实时速率与实时评级，不影响结算</small></div>
@@ -296,7 +299,7 @@ body.noToastAnim .badge{animation:none}
   <div class="tabPage" id="tabData">
    <div class="setRow"><div><span data-i18n="histRec">历史纪录</span><small id="dataCount">-</small></div><button class="switch" id="setCsv" data-i18n="exportCsv">导出 CSV</button></div>
    <div class="setRow"><div><span data-i18n="clearRec">清除纪录</span><small data-i18n="clearHint">删除本机 PB 与全部历史，不可恢复</small></div><button class="switch" id="setClear" data-i18n="clear">清除</button></div>
-   <div class="setRow"><div><span data-i18n="resetCfg">恢复默认设置</span><small data-i18n="resetHint">标尺 10G、音效关、冷色主题、背景动画开（语言保留）</small></div><button class="switch" id="setReset" data-i18n="reset">恢复</button></div>
+   <div class="setRow"><div><span data-i18n="resetCfg">恢复默认设置</span><small data-i18n="resetHint">标尺 10G、音效关、冷色主题、MiSans 字体、背景动画开（语言保留）</small></div><button class="switch" id="setReset" data-i18n="reset">恢复</button></div>
   </div>
  </section>
 </main>
@@ -314,9 +317,9 @@ const fs=m=>fmt(m).join(' ');
 const pad=n=>String(n).padStart(2,'0');
 const fmtTime=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 const fileTime=d=>fmtTime(d).replace(/[-: ]/g,'').replace(/(\d{8})(\d{6})/,'$1-$2');
-const CFG_DEF={scale:10000,sound:true,theme:'cool',unit:'bit',lang:'zh',bg:true,animToast:true,dur:15,bgStyle:'tunnel',fps:60,scaleCustom:false,scaleMode:'sym',scaleDown:1000,scaleUp:100,scalePairCustom:false,histMode:'down',histLog:true,dispMode:'cum',transport:'tcp',appProto:'xhr',v:2};
+const CFG_DEF={scale:10000,sound:true,theme:'cool',font:'misans',unit:'bit',lang:'zh',bg:true,animToast:true,dur:15,bgStyle:'tunnel',fps:60,scaleCustom:false,scaleMode:'sym',scaleDown:1000,scaleUp:100,scalePairCustom:false,histMode:'down',histLog:true,dispMode:'cum',transport:'tcp',appProto:'xhr',v:4};
 const L={
-zh:{clearRec:'清除纪录',demo:'DEMO 模拟',previewCard:'预览结算卡',history:'历史散点',settings:'⚙ 设置',stability:'≋ 稳定度',share:'分享战报',copy:'复制文本',copied:'已复制 ✓',again:'再来一局',back:'← 返回',both:'双显',logAxis:'对数轴',linAxis:'线性轴',resetZoom:'重置缩放',previewData:'预览模拟数据',exportCsv:'导出 CSV',scatterHint:'拖拽缩放 · 点选查看 · 双击重置',tabRate:'评级标尺',tabGeneral:'通用',tabData:'数据',custom:'自定义',symMode:'对称 · 局域网',asymMode:'非对称 · 宽带',pairCustom:'自定义套餐',pairCustomHint:'下行 / 上行，单位 Mbps，例如 1000 / 100',pairAlert:'请输入下行与上行 Mbps（1 – 100000）',customScale:'自定义标尺',customScaleHint:'单位 Gbps，例如宽带套餐 0.3、局域网 40',apply:'应用',thRank:'评级',thRatio:'达成率',thBottleneck:'瓶颈速率',thScore:'评分',lang:'语言 / Language',langHint:'界面语言，立即生效',dur:'测试时长',dispAlgo:'速度显示',dispHint:'仅影响实时速率与实时评级，不影响结算',dispCum:'累计均值',dispWin:'窗口均值',dispEma:'指数平滑',dispRaw:'瞬时速率',transport:'传输协议',transportHint:'当前仅 TCP；UDP 为规划项',appProto:'应用协议',appProtoHint:'Fetch：下载流式计数、上传 XHR；WebTransport 为规划项',planned:'规划中',durHint:'下载与上传各测此时长（秒）',bgAnim:'背景动画',bgHint:'关闭可省电、减少干扰',bgStyle:'背景样式',bgStyleHint:'五种样式；速度与方向随测速变化',bgTunnel:'六边隧道',bgScope:'六流示波',bgRain:'数据雨',bgDiag:'斜切疾风',bgFractal:'雷霆闪电',fps:'动画帧率',fpsHint:'背景动画帧率；自适应跟随屏幕刷新率',fpsAuto:'自适应',toastAnim:'提示动画',toastHint:'刻度弹出、抖动告警条与闪屏、结算徽章动画',unit:'速率单位',unitHint:'比特 / 字节',sound:'音效',soundHint:'点击提示音、里程碑琶音、抖动告警、结算提示',theme:'主题',themeHint:'淑女蓝（蓝/黄）/ 猛男粉（橙/粉）',histRec:'历史纪录',clearHint:'删除本机 PB 与全部历史，不可恢复',clear:'清除',resetCfg:'恢复默认设置',resetHint:'标尺 10G、音效开、淑女蓝主题、动画全开（语言保留）',reset:'恢复',on:'开',off:'关',cool:'淑女蓝',warm:'猛男粉',
+zh:{clearRec:'清除纪录',demo:'DEMO 模拟',previewCard:'预览结算卡',history:'历史散点',settings:'⚙ 设置',stability:'≋ 稳定度',share:'分享战报',copy:'复制文本',copied:'已复制 ✓',again:'再来一局',back:'← 返回',both:'双显',logAxis:'对数轴',linAxis:'线性轴',resetZoom:'重置缩放',previewData:'预览模拟数据',exportCsv:'导出 CSV',scatterHint:'拖拽缩放 · 点选查看 · 双击重置',tabRate:'评级标尺',tabGeneral:'通用',tabData:'数据',custom:'自定义',symMode:'对称 · 局域网',asymMode:'非对称 · 宽带',pairCustom:'自定义套餐',pairCustomHint:'下行 / 上行，单位 Mbps，例如 1000 / 100',pairAlert:'请输入下行与上行 Mbps（1 – 100000）',customScale:'自定义标尺',customScaleHint:'单位 Gbps，例如宽带套餐 0.3、局域网 40',apply:'应用',thRank:'评级',thRatio:'达成率',thBottleneck:'瓶颈速率',thScore:'评分',lang:'语言 / Language',langHint:'界面语言，立即生效',dur:'测试时长',dispAlgo:'速度显示',dispHint:'仅影响实时速率与实时评级，不影响结算',dispCum:'累计均值',dispWin:'窗口均值',dispEma:'指数平滑',dispRaw:'瞬时速率',transport:'传输协议',transportHint:'当前仅 TCP；UDP 为规划项',appProto:'应用协议',appProtoHint:'Fetch：下载流式计数、上传 XHR；WebTransport 为规划项',planned:'规划中',durHint:'下载与上传各测此时长（秒）',bgAnim:'背景动画',bgHint:'关闭可省电、减少干扰',bgStyle:'背景样式',bgStyleHint:'五种样式；速度与方向随测速变化',bgTunnel:'六边隧道',bgScope:'六流示波',bgRain:'数据雨',bgDiag:'斜切疾风',bgFractal:'雷霆闪电',fps:'动画帧率',fpsHint:'背景动画帧率；自适应跟随屏幕刷新率',fpsAuto:'自适应',toastAnim:'提示动画',toastHint:'刻度弹出、抖动告警条与闪屏、结算徽章动画',unit:'速率单位',unitHint:'比特 / 字节',sound:'音效',soundHint:'点击提示音、里程碑琶音、抖动告警、结算提示',theme:'主题',themeHint:'淑女蓝（蓝/黄）/ 猛男粉（橙/粉）',histRec:'历史纪录',clearHint:'删除本机 PB 与全部历史，不可恢复',clear:'清除',resetCfg:'恢复默认设置',resetHint:'标尺 10G、音效开、淑女蓝主题、MiSans 字体、动画全开（语言保留）',reset:'恢复',on:'开',off:'关',cool:'淑女蓝',warm:'猛男粉',font:'字体',fontHint:'MiSans 内置；鸿蒙在线加载（需联网）',fontMisans:'MiSans',fontHarmony:'鸿蒙',fontSystem:'系统默认',
  rateDesc:'选你的网络线速作为比例尺。评级按分方向达成率取小（对称取瓶颈、非对称各算各的）的<b style="color:var(--fg)">达成率</b>打分：评分 = 100 + 50·log₁₀(达成率)，达成率 100%→100 分、50%→85 分、10%→50 分；抖动超标扣 6 分，稳定度低于 70 分扣 4 分。S+ 门槛定在 91% 而非 100%——以太网协议开销下，1G 线速的实际吞吐上限约 94%，跑到 91% 已是贴线。',
  runs:'局',bottleneckMedian:'瓶颈中位',recent5:'近5局',scale:'标尺',points:'分',down:'下行',up:'上行',
  vJitter:j=>`抖动 ${j}ms 触发降级 · 先修稳定性`,vCv:c=>`稳定度 ${c} 分 · 均值可信度打折`,vGap:(side,l,g)=>`短板在${side} · 距 ${l} 还差 ${g}`,vTop:side=>`已达传说档 · 瓶颈仍在${side}`,
@@ -327,7 +330,7 @@ zh:{clearRec:'清除纪录',demo:'DEMO 模拟',previewCard:'预览结算卡',his
  shareTitle:'OPENSPEEDTEST-R 战报',dataCount:(n,has)=>`本机 ${n} 局 · PB ${has?'有':'无'}`,noExport:'暂无真实纪录可导出',customAlert:'请输入 0.01 – 1000 之间的 Gbps 数值',clearConfirm:'清除本机 PB 与历史纪录？',
  ratio:'达成率',
  copyHead:'| ▼ 下载 | ▲ 上传 | ◷ Ping | ~ Jitter | ≋ 稳定度 |'},
-en:{clearRec:'Clear records',demo:'DEMO',previewCard:'Preview card',history:'History',settings:'⚙ Settings',stability:'≋ Stability',share:'Share report',copy:'Copy text',copied:'Copied ✓',again:'Play again',back:'← Back',both:'Both',logAxis:'Log axis',linAxis:'Linear axis',resetZoom:'Reset zoom',previewData:'Preview sample data',exportCsv:'Export CSV',scatterHint:'Drag to zoom · Tap a point · Double-click resets',tabRate:'Rating scale',tabGeneral:'General',tabData:'Data',custom:'Custom',symMode:'Symmetric · LAN',asymMode:'Asymmetric · Broadband',pairCustom:'Custom plan',pairCustomHint:'Download / Upload in Mbps, e.g. 1000 / 100',pairAlert:'Enter download and upload Mbps (1 – 100000)',customScale:'Custom scale',customScaleHint:'In Gbps, e.g. 0.3 for a broadband plan, 40 for LAN',apply:'Apply',thRank:'Rank',thRatio:'Ratio',thBottleneck:'Bottleneck',thScore:'Score',lang:'语言 / Language',langHint:'Interface language, applies immediately',dur:'Test duration',dispAlgo:'Speed display',dispHint:'Affects live speed and live rank only, not the result',dispCum:'Cumulative',dispWin:'Window',dispEma:'EMA',dispRaw:'Instant',transport:'Transport',transportHint:'TCP only for now; UDP is planned',appProto:'Application protocol',appProtoHint:'Fetch: streaming download, XHR upload; WebTransport planned',planned:'planned',durHint:'Seconds per direction (download and upload)',bgAnim:'Background animation',bgHint:'Turn off to save power',bgStyle:'Background style',bgStyleHint:'Five styles; speed and direction follow the test',bgTunnel:'Hex Tunnel',bgScope:'Stream Scope',bgRain:'Data Rain',bgDiag:'Diagonal Shear',bgFractal:'Lightning',fps:'Frame rate',fpsHint:'Background frame rate; Auto follows the display refresh rate',fpsAuto:'Auto',toastAnim:'Prompt animation',toastHint:'Scale popups, jitter banner/flash, result badge',unit:'Speed unit',unitHint:'Bits / Bytes',sound:'Sound',soundHint:'Click blip, milestone arpeggios, jitter alarm, result cue',theme:'Theme',themeHint:'Cool (cyan/yellow) / Warm (orange/pink)',histRec:'History records',clearHint:'Delete local PB and all history, irreversible',clear:'Clear',resetCfg:'Reset settings',resetHint:'Scale 10G, sound on, cool theme, animations on (language kept)',reset:'Reset',on:'On',off:'Off',cool:'Cool',warm:'Warm',
+en:{clearRec:'Clear records',demo:'DEMO',previewCard:'Preview card',history:'History',settings:'⚙ Settings',stability:'≋ Stability',share:'Share report',copy:'Copy text',copied:'Copied ✓',again:'Play again',back:'← Back',both:'Both',logAxis:'Log axis',linAxis:'Linear axis',resetZoom:'Reset zoom',previewData:'Preview sample data',exportCsv:'Export CSV',scatterHint:'Drag to zoom · Tap a point · Double-click resets',tabRate:'Rating scale',tabGeneral:'General',tabData:'Data',custom:'Custom',symMode:'Symmetric · LAN',asymMode:'Asymmetric · Broadband',pairCustom:'Custom plan',pairCustomHint:'Download / Upload in Mbps, e.g. 1000 / 100',pairAlert:'Enter download and upload Mbps (1 – 100000)',customScale:'Custom scale',customScaleHint:'In Gbps, e.g. 0.3 for a broadband plan, 40 for LAN',apply:'Apply',thRank:'Rank',thRatio:'Ratio',thBottleneck:'Bottleneck',thScore:'Score',lang:'语言 / Language',langHint:'Interface language, applies immediately',dur:'Test duration',dispAlgo:'Speed display',dispHint:'Affects live speed and live rank only, not the result',dispCum:'Cumulative',dispWin:'Window',dispEma:'EMA',dispRaw:'Instant',transport:'Transport',transportHint:'TCP only for now; UDP is planned',appProto:'Application protocol',appProtoHint:'Fetch: streaming download, XHR upload; WebTransport planned',planned:'planned',durHint:'Seconds per direction (download and upload)',bgAnim:'Background animation',bgHint:'Turn off to save power',bgStyle:'Background style',bgStyleHint:'Five styles; speed and direction follow the test',bgTunnel:'Hex Tunnel',bgScope:'Stream Scope',bgRain:'Data Rain',bgDiag:'Diagonal Shear',bgFractal:'Lightning',fps:'Frame rate',fpsHint:'Background frame rate; Auto follows the display refresh rate',fpsAuto:'Auto',toastAnim:'Prompt animation',toastHint:'Scale popups, jitter banner/flash, result badge',unit:'Speed unit',unitHint:'Bits / Bytes',sound:'Sound',soundHint:'Click blip, milestone arpeggios, jitter alarm, result cue',theme:'Theme',themeHint:'Cool (cyan/yellow) / Warm (orange/pink)',histRec:'History records',clearHint:'Delete local PB and all history, irreversible',clear:'Clear',resetCfg:'Reset settings',resetHint:'Scale 10G, sound on, cool theme, MiSans font, animations on (language kept)',reset:'Reset',on:'On',off:'Off',cool:'Cool',warm:'Warm',font:'Font',fontHint:'MiSans bundled; HarmonyOS loads online',fontMisans:'MiSans',fontHarmony:'HarmonyOS',fontSystem:'System',
  rateDesc:'Pick your line rate as the scale. Scoring uses the smaller of the per-direction <b style="color:var(--fg)">attainment ratios</b> (symmetric: bottleneck; asymmetric: each direction against its own plan): score = 100 + 50·log₁₀(ratio), 100%→100, 50%→85, 10%→50; excess jitter −6, stability below 70 −4. S+ sits at 91%, not 100% — Ethernet overhead caps real throughput near 94% of line rate, so 91% is already hugging the line.',
  runs:'runs',bottleneckMedian:'bottleneck median',recent5:'last 5',scale:'Scale',points:'pts',down:'download',up:'upload',
  vJitter:j=>`Jitter ${j}ms demoted the rank · fix stability first`,vCv:c=>`Stability ${c}/100 · mean is less trustworthy`,vGap:(side,l,g)=>`Bottleneck: ${side} · ${g} short of ${l}`,vTop:side=>`Legendary tier · bottleneck still ${side}`,
@@ -344,7 +347,7 @@ let CFG={...CFG_DEF},CFG_STORED={};try{CFG_STORED=JSON.parse(localStorage.getIte
 
 const cfgSave=()=>{try{localStorage.setItem('ost-r-cfg-v1',JSON.stringify(CFG))}catch{}};
 if(CFG.bgStyle=='stars')CFG.bgStyle='scope';scaleCustomMode=!!CFG.scaleCustom;
-if(CFG_STORED.v!==2){CFG.sound=true;CFG.v=2;cfgSave()}
+if(CFG_STORED.v!==4){if(!CFG.font||CFG.font==='pingfang')CFG.font='misans';CFG.v=4;cfgSave()}
 const labOf=v=>v>=1000?(v/1000)+'G':v+'M';
 const scales=()=>CFG.scaleMode=='asym'?{d:CFG.scaleDown,u:CFG.scaleUp}:{d:CFG.scale,u:CFG.scale};
 const curScale=()=>S.dir<0?scales().d:scales().u;
@@ -748,6 +751,7 @@ function syncOptSelects(){document.querySelectorAll('#tabGeneral .setRow').forEa
   const b=btns[+it.dataset.i];if(b&&!b.disabled)b.click()})})}
 document.addEventListener('click',()=>document.querySelectorAll('.optDrop.open').forEach(d=>d.classList.remove('open')));
 function applyCfg(){soundOn=CFG.sound;document.body.dataset.theme=CFG.theme;
+ document.body.dataset.font=CFG.font||'system';
  document.documentElement.lang=CFG.lang=='zh'?'zh-CN':'en';
  document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=tr(e.dataset.i18n));
  document.querySelectorAll('[data-i18n-html]').forEach(e=>e.innerHTML=tr(e.dataset.i18nHtml));
@@ -778,6 +782,7 @@ function applyCfg(){soundOn=CFG.sound;document.body.dataset.theme=CFG.theme;
  $('#tierBody').innerHTML=tiers().map(t=>`<tr><td style="color:${t.c};font-weight:900">${t.l} ${t.n}</td><td>${t.f?Math.round(t.f*100)+'%+':'<25%'}</td><td>${t.f?(CFG.scaleMode=='asym'?'▼'+fs(scales().d*t.f)+' ▲'+fs(scales().u*t.f):fs(t.m)+'+'):'-'}</td><td>${t.sc}</td></tr>`).join('');
  const ss=$('#setSound');ss.textContent=CFG.sound?tr('on'):tr('off');ss.classList.toggle('on',CFG.sound);
  document.querySelectorAll('[data-themeopt]').forEach(b=>b.classList.toggle('on',b.dataset.themeopt==CFG.theme));
+ document.querySelectorAll('[data-fontopt]').forEach(b=>b.classList.toggle('on',b.dataset.fontopt===(CFG.font||'misans')));
  $('#dataCount').textContent=tr('dataCount')(histLoad().length,!!pbLoad());
  document.querySelectorAll('[data-unit]').forEach(b=>b.classList.toggle('on',b.dataset.unit==CFG.unit));
  document.querySelectorAll('[data-disp]').forEach(b=>b.classList.toggle('on',b.dataset.disp==(CFG.dispMode||'cum')));
@@ -851,6 +856,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');
  if(!b||b.disabled||b.id=='setSound')return;sfxClick()},true); // 与音效设置联动，关音效则无点击音
 $('#setSound').onclick=()=>{CFG.sound=!CFG.sound;cfgSave();applyCfg();if(CFG.sound)sfxMile(3)};
 document.querySelectorAll('[data-themeopt]').forEach(b=>b.onclick=()=>{CFG.theme=b.dataset.themeopt;cfgSave();applyCfg()});
+document.querySelectorAll('[data-fontopt]').forEach(b=>b.onclick=()=>{CFG.font=b.dataset.fontopt;cfgSave();applyCfg()});
 $('#clearHist').onclick=()=>{if(!confirm(tr('clearConfirm')))return;try{localStorage.removeItem('ost-r-hist-v1');localStorage.removeItem('ost-r-pb-v1')}catch{}pbLobby();drawTrend()};
 $('#setCsv').onclick=()=>$('#hCsv').click();
 $('#setClear').onclick=()=>$('#clearHist').click();
