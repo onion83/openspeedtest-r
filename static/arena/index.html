@@ -751,7 +751,7 @@ function syncOptSelects(){document.querySelectorAll('#tabGeneral .setRow').forEa
   const b=btns[+it.dataset.i];if(b&&!b.disabled)b.click()})})}
 document.addEventListener('click',()=>document.querySelectorAll('.optDrop.open').forEach(d=>d.classList.remove('open')));
 function applyCfg(){soundOn=CFG.sound;document.body.dataset.theme=CFG.theme;
- document.body.dataset.font=CFG.font||'system';
+ document.body.dataset.font=CFG.font||'system';if(CFG.font==='harmony'&&!document.getElementById('harmonyFontCss')){const l=document.createElement('link');l.id='harmonyFontCss';l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@luzixu/harmonyos-sans@0.1.2/wght.css';document.head.appendChild(l)};
  document.documentElement.lang=CFG.lang=='zh'?'zh-CN':'en';
  document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=tr(e.dataset.i18n));
  document.querySelectorAll('[data-i18n-html]').forEach(e=>e.innerHTML=tr(e.dataset.i18nHtml));
