@@ -1,0 +1,11 @@
+# Release image: prebuilt static musl binary on scratch.
+# CI lays out the context as <arch>/openspeedtest-r (amd64, arm64)
+# and buildx picks the right one via TARGETARCH. No shell, no libc:
+#   docker run -d --name openspeedtest-r -p 3000:3000 \
+#     ghcr.io/onion83/openspeedtest-r:latest
+# Switch UI by appending args, e.g. --webui openspeedtest.
+FROM scratch
+ARG TARGETARCH
+COPY ${TARGETARCH}/openspeedtest-r /openspeedtest-r
+EXPOSE 3000
+ENTRYPOINT ["/openspeedtest-r"]
