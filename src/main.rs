@@ -1,3 +1,9 @@
+// Linux 下用 jemalloc 替代系统分配器：多线程高频分配/释放
+// （hyper 接收帧、Bytes 切分）时减少锁竞争与碎片。
+#[cfg(target_os = "linux")]
+#[global_allocator]
+static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
+
 use std::collections::HashMap;
 use axum::{
     body::Body,
@@ -16,7 +22,7 @@ use axum::extract::{ConnectInfo, Query};
 use axum::http::HeaderMap; // 🔥 新增
 use std::sync::atomic::{AtomicU64, Ordering}; // 🔥 新增
 
-static ZERO_BLOCK: LazyLock<Bytes> = LazyLock::new(|| Bytes::from_static(&[0u8; 128 * 1024]));
+static ZERO_BLOCK: LazyLock<Bytes> = LazyLock::new(|| Bytes::from_static(&[0u8; 1024 * 1024]));
 
 // 🔥 全局计数器
 static TEST_COUNT: AtomicU64 = AtomicU64::new(0);           // 累计测试次数
@@ -91,8 +97,8 @@ async fn static_handler(Path(path): Path<String>) -> impl IntoResponse {
 }
 // --- /download: 流式随机数据输出 ---
 async fn download_handler() -> impl IntoResponse {
-    const TOTAL_SIZE: usize = 30 * 1024 * 1024; // 30 MB
-    const CHUNK_SIZE: usize = 128 * 1024; // 128 KB per chunk
+    const TOTAL_SIZE: usize = 256 * 1024 * 1024; // 256 MB：减少重连碎片，客户端主动断开
+    const CHUNK_SIZE: usize = 1024 * 1024; // 1 MB per chunk
     const NUM_CHUNKS: usize = TOTAL_SIZE / CHUNK_SIZE;
 
     let stream = futures::stream::repeat_with(|| Ok::<_, std::io::Error>(ZERO_BLOCK.clone()))
@@ -151,12 +157,12 @@ fn print_network_interfaces() {
 }
 // --- /upload: 空字节响应，POST ---
 async fn upload_handler(body: Body) -> impl IntoResponse {
-   tokio::task::spawn(async move {
-        let _ = body.into_data_stream()
-            .ready_chunks(6)
-            .for_each(|_chunks| async {})
-            .await;
-    });
+    // 收完 body 再响应。原实现 spawn 后台 drain + 立即响应：
+    // 客户端收到响应即计数/发下一请求，body 还在路上，测量失真；
+    // 且每请求多一个 spawn 任务。排查数据见 docs/perf-upload.md。
+    let _ = body.into_data_stream()
+        .for_each(|_chunk| async {})
+        .await;
 
     (
         [(axum::http::header::CONTENT_TYPE, "text/plain")],
@@ -475,7 +481,6 @@ async fn main() {
         .route("/{*path}", get(static_handler));
 
     let app = app.into_make_service_with_connect_info::<SocketAddr>();
-
 
     let addr = bound_addr.unwrap();
     println!("\n✅ 服务启动成功（监听所有网络接口）：http://localhost:{}/", addr.port());

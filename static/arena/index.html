@@ -514,7 +514,7 @@ requestAnimationFrame(frame);
    接口约定：每个驱动提供 open(down) -> Stream，Stream = { total():累计字节, abort() }
    Stream 自行循环重连直到 abort；上层 net() 只负责 6 流聚合与速率换算。
    扩展新协议（WebTransport 等）只需在 DRIVERS 注册一个 open 实现。 */
-const UP_BLOB=new Blob([new ArrayBuffer(8<<20)]);
+const UP_BLOB=new Blob([new ArrayBuffer(64<<20)]);
 function xhrStream(down){let total=0,on=true,x=null;
  const go=()=>{if(!on)return;x=new XMLHttpRequest();let l=0;
   const pr=e=>{total+=e.loaded-l;l=e.loaded};
