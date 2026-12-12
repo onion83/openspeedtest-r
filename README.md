@@ -43,7 +43,7 @@
 
 ## 快速体验
 
-### 方式一：Docker（推荐，开箱即用）
+### 方式一：Docker（开箱即用，仅体验）
 
 使用 GHCR 上预构建的镜像，支持 `amd64` 与 `arm64`：
 
@@ -61,7 +61,7 @@ docker run -d --name openspeedtest-r -p 3000:3000 \
 
 停止并删除：`docker rm -f openspeedtest-r`。镜像基于 `scratch`，只含一个静态链接的可执行文件，无 shell、无额外依赖。
 
-### 方式二：二进制（自己的机器上直接运行）
+### 方式二：二进制（最大性能，推荐）
 
 从 [Releases](https://github.com/onion83/openspeedtest-r/releases) 下载对应平台的压缩包，解压后运行：
 
