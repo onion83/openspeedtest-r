@@ -58,7 +58,7 @@
 
 
 /* Font stack switches with body[data-font]; bundled fonts first, system fallback last */
-:root{--font-stack:ui-monospace,SFMono-Regular,Menlo,monospace}
+:root{--font-stack:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
 body[data-font=misans]{--font-stack:MiSans,ui-monospace,SFMono-Regular,Menlo,monospace}
 body[data-font=harmony]{--font-stack:"HarmonyOS Sans",ui-monospace,SFMono-Regular,Menlo,monospace}
-body[data-font=system]{--font-stack:ui-monospace,SFMono-Regular,Menlo,monospace}
+body[data-font=system]{--font-stack:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif}

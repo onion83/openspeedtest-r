@@ -914,7 +914,7 @@ window.onload = function() {
         }
       }
     }
-    var osttm = "\u2122";
+    var osttm = '<tspan style="fill:#FF0084;fill-opacity:0.75" dx="2">\u1D3F</tspan>';
     var myname = "OpenSpeedTest";
     var com = ".com";
     var ost = myname + osttm;
@@ -1091,7 +1091,7 @@ window.onload = function() {
           var dummyElement = document.createElement("div");
           dummyElement.innerHTML = '<a xlink:href="?ref=Self-Hosted-Outro&Run" style="cursor: pointer" title="ReRUN" target="_self"></a>';
           var htmlAnchorElement = dummyElement.querySelector("a");
-          Show.oDoLiveSpeed.el.textContent = ost;
+          Show.oDoLiveSpeed.el.innerHTML = ost;
           var circleSVG = document.getElementById("oDoLiveSpeed");
           htmlAnchorElement.innerHTML = circleSVG.innerHTML;
           circleSVG.innerHTML = dummyElement.innerHTML;
