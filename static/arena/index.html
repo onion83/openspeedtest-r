@@ -34,7 +34,7 @@ h1 small{display:block;color:var(--mut);font-size:12px;letter-spacing:.3em;font-
 .unit{text-align:center;color:var(--mut);letter-spacing:.3em}
 .mini{display:flex;justify-content:space-between;gap:8px 14px;margin:12px 0;padding:10px 12px;background:#0008;border:1px solid #ffffff14;font-size:12px}
 .mini span{white-space:nowrap;font-variant-numeric:tabular-nums}
-.mini b{color:var(--fg)}
+.mini b{color:var(--fg);min-width:8ch;text-align:right}
 @media(max-width:899px){.mini{margin-top:128px}.big,.unit{transform:translateY(32px)}#toast{top:calc(40% + 208px)}} /* 手机视图：Ping/Jitter/Peak 下移，避开圆心提示 */
 @media(max-width:560px){.mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;font-size:11px}.mini span{display:flex;justify-content:space-between;gap:6px;min-width:0}.mini b{overflow:hidden;text-overflow:ellipsis}}
 .cur{display:block;width:100%;height:64px;margin-bottom:6px}
@@ -70,8 +70,8 @@ h1 small{display:block;color:var(--mut);font-size:12px;letter-spacing:.3em;font-
 .pbRibbon.on{display:block}
 .demoMark{position:absolute;inset:0;display:none;place-items:center;font:900 64px var(--font-stack);letter-spacing:.2em;color:#fff;opacity:.10;transform:rotate(-24deg);pointer-events:none;z-index:2}
 .demoMark.on{display:grid}
-.phaserow{display:flex;justify-content:space-between;align-items:baseline}
-#liveRank{color:var(--c);font-weight:900;font-size:18px;text-shadow:0 0 14px var(--c)}
+.phaserow{display:flex;justify-content:space-between;align-items:center}
+#liveRank{color:var(--c);font-weight:900;font-size:18px;line-height:1.2;height:1.2em;text-shadow:0 0 14px var(--c)}
 #result .btn{font-size:13px;letter-spacing:.06em}
 .trend{margin-top:18px;text-align:left}
 .trendHead{display:flex;justify-content:space-between;color:var(--mut);font-size:11px;letter-spacing:.15em;margin-bottom:6px}
@@ -88,7 +88,7 @@ h1 small{display:block;color:var(--mut);font-size:12px;letter-spacing:.3em;font-
 .hCtl{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0 10px}
 .hCtl .sep{width:1px;height:18px;background:#ffffff2a;margin:0 6px}
 .scatterWrap{position:relative;background:#0008;border:1px solid #ffffff14}
-#scatter{display:block;width:100%;height:min(44dvh,420px);touch-action:none;cursor:crosshair}
+#scatter{display:block;width:100%;height:min(30dvh,300px);touch-action:none;cursor:crosshair}
 #tip{position:absolute;pointer-events:none;background:#000e;border:1px solid #ffffff3a;padding:6px 9px;font-size:11px;line-height:1.6;display:none;z-index:3;white-space:nowrap}
 .legend{display:flex;gap:18px;justify-content:center;color:var(--mut);font-size:12px;padding:8px 0 2px;flex-wrap:wrap}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
@@ -107,6 +107,9 @@ h1 small{display:block;color:var(--mut);font-size:12px;letter-spacing:.3em;font-
 .aboutLogo{font:700 clamp(20px,6vw,28px)/1.3 var(--font-stack);letter-spacing:.08em;white-space:nowrap}
 .aboutTag{display:inline-block;margin:12px 0 8px;padding:6px 10px;background:#000;border:1px solid #ffffff14;color:var(--fg);-webkit-text-fill-color:transparent;-webkit-text-stroke:1px var(--fg);font-size:15px;letter-spacing:.04em}
 .aboutVer{margin:0 0 8px;color:var(--mut);font-size:13px}
+.aboutLicense{margin:0 0 20px;color:var(--mut);font-size:13px}
+.aboutLicense a{color:var(--dl);text-decoration:none}
+.aboutLicense a:hover{color:var(--fg)}
 .aboutLink{display:inline-flex;align-items:center;gap:8px;color:var(--mut);font-size:13px;text-decoration:none}
 .aboutLink img{display:block;width:16px;height:16px}
 .aboutLink:hover{color:var(--fg)}
@@ -225,7 +228,7 @@ body.noToastAnim .badge{animation:none}
  </section>
 
  <section id="result">
-  <div class="top"><span>MATCH RESULT</span></div>
+  <div class="top"><span>ARENA RESULT</span></div>
   <div class="stage">
    <div class="card" id="card">
     <div class="cap">RANK</div>
@@ -315,7 +318,7 @@ body.noToastAnim .badge{animation:none}
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-disp="cum" data-i18n="dispCum">累计均值</button><button class="switch" data-disp="win" data-i18n="dispWin">窗口均值</button><button class="switch" data-disp="ema" data-i18n="dispEma">指数平滑</button><button class="switch" data-disp="raw" data-i18n="dispRaw">瞬时速率</button></div></div>
    <div class="setRow"><div><span data-i18n="transport">传输协议</span><small data-i18n="transportHint">当前仅 TCP；UDP 为规划项</small></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-transport="tcp">TCP</button><button class="switch" data-transport="udp" disabled>UDP · <span data-i18n="planned">规划中</span></button></div></div>
-   <div class="setRow"><div><span data-i18n="appProto">应用协议</span><small data-i18n="appProtoHint">Fetch：下载流式计数、上传 XHR；WebTransport 为规划项</small></div>
+   <div class="setRow"><div><span data-i18n="appProto">应用协议</span><small data-i18n="appProtoHint">Fetch：下载更稳定 XHR：兼容性更好；WebTransport 为规划项</small></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-appproto="xhr">XHR</button><button class="switch" data-appproto="fetch">Fetch</button><button class="switch" data-appproto="webtransport" disabled>WebTransport · <span data-i18n="planned">规划中</span></button></div></div>
   </div>
   <div class="tabPage" id="tabData">
@@ -328,6 +331,7 @@ body.noToastAnim .badge{animation:none}
     <div class="aboutLogo">OPENSPEEDTEST - <span style="color:#FF0084">R</span></div>
     <div class="aboutTag">Network speedtest, reimagined.</div>
     <div class="aboutVer" id="aboutVer">Version: 0.2.0</div>
+    <div class="aboutLicense">MIT License · <a href="https://github.com/onion83/openspeedtest-r/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE</a></div>
     <a class="aboutLink" href="https://github.com/onion83/openspeedtest-r" target="_blank" rel="noopener"><img width="16" height="16" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2Ij48cGF0aCBmaWxsPSIjZmZmIiBkPSJNOCAwQzMuNTggMCAwIDMuNTggMCA4YzAgMy41NCAyLjI5IDYuNTMgNS40NyA3LjU5LjQuMDcuNTUtLjE3LjU1LS4zOCAwLS4xOS0uMDEtLjgyLS4wMS0xLjQ5LTIuMDEuMzctMi41My0uNDktMi42OS0uOTQtLjA5LS4yMy0uNDgtLjk0LS44Mi0xLjEzLS4yOC0uMTUtLjY4LS41Mi0uMDEtLjUzLjYzLS4wMSAxLjA4LjU4IDEuMjMuODIuNzIgMS4yMSAxLjg3Ljg3IDIuMzMuNjYuMDctLjUyLjI4LS44Ny41MS0xLjA3LTEuNzgtLjItMy42NC0uODktMy42NC0zLjk1IDAtLjg3LjMxLTEuNTkuODItMi4xNS0uMDgtLjItLjM2LTEuMDIuMDgtMi4xMiAwIDAgLjY3LS4yMSAyLjIuODIuNjQtLjE4IDEuMzItLjI3IDItLjI3LjY4IDAgMS4zNi4wOSAyIC4yNyAxLjUzLTEuMDQgMi4yLS44MiAyLjItLjgyLjQ0IDEuMS4xNiAxLjkyLjA4IDIuMTIuNTEuNTYuODIgMS4yNy44MiAyLjE1IDAgMy4wNy0xLjg3IDMuNzUtMy42NSAzLjk1LjI5LjI1LjU0LjczLjU0IDEuNDggMCAxLjA3LS4wMSAxLjkzLS4wMSAyLjIgMCAuMjEuMTUuNDYuNTUuMzhBOC4wMTIgOC4wMTIgMCAwIDAgMTYgOGMwLTQuNDItMy41OC04LTgtOHoiPjwvcGF0aD48L3N2Zz4="><span>github.com/onion83/openspeedtest-r</span></a>
    </div>
   </div>
@@ -349,8 +353,8 @@ const fmtTime=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} 
 const fileTime=d=>fmtTime(d).replace(/[-: ]/g,'').replace(/(\d{8})(\d{6})/,'$1-$2');
 const CFG_DEF={scale:10000,sound:true,theme:'cool',font:'misans',unit:'bit',lang:'zh',bg:true,animToast:true,dur:15,bgStyle:'tunnel',fps:60,scaleCustom:false,scaleCustomLast:1,scaleMode:'sym',scaleDown:1000,scaleUp:100,scaleDownLast:1000,scaleUpLast:100,scalePairCustom:false,histMode:'down',histLog:true,dispMode:'cum',transport:'tcp',appProto:'xhr',v:5};
 const L={
-zh:{clearRec:'清除纪录',demo:'DEMO 模拟',previewCard:'预览结算卡',history:'历史散点',settings:'⚙ 设置',stability:'≋ 稳定度',share:'分享战报',copy:'复制文本',copied:'已复制 ✓',again:'再来一局',back:'← 返回',both:'双显',logAxis:'对数轴',linAxis:'线性轴',resetZoom:'重置缩放',previewData:'预览模拟数据',exportCsv:'导出 CSV',scatterHint:'拖拽缩放 · 点选查看 · 双击重置',tabRate:'评级标尺',tabGeneral:'通用',tabData:'数据',tabAbout:'关于',custom:'自定义',symMode:'对称 · 局域网',asymMode:'非对称 · 宽带',pairCustom:'自定义套餐',pairCustomHint:'下行 / 上行，单位 Mbps，例如 1000 / 100',pairAlert:'请输入下行与上行 Mbps（1 – 100000）',customScale:'自定义标尺',customScaleHint:'单位 Gbps，例如宽带套餐 0.3、局域网 40',apply:'应用',thRank:'评级',thRatio:'达成率',thBottleneck:'瓶颈速率',thScore:'评分',lang:'语言 / Language',langHint:'界面语言，立即生效',dur:'测试时长',dispAlgo:'速度显示',dispHint:'仅影响实时速率与实时评级，不影响结算',dispCum:'累计均值',dispWin:'窗口均值',dispEma:'指数平滑',dispRaw:'瞬时速率',transport:'传输协议',transportHint:'当前仅 TCP；UDP 为规划项',appProto:'应用协议',appProtoHint:'Fetch：下载流式计数、上传 XHR；WebTransport 为规划项',planned:'规划中',durHint:'下载与上传各测此时长（秒）',bgAnim:'背景动画',bgHint:'关闭可省电、减少干扰',bgStyle:'背景样式',bgStyleHint:'五种样式；速度与方向随测速变化',bgTunnel:'六边隧道',bgScope:'六流示波',bgRain:'数据雨',bgDiag:'斜切疾风',bgFractal:'雷霆闪电',fps:'动画帧率',fpsHint:'背景动画帧率；自适应跟随屏幕刷新率',fpsAuto:'自适应',toastAnim:'提示动画',toastHint:'刻度弹出、抖动告警条与闪屏、结算徽章动画',unit:'速率单位',unitHint:'比特 / 字节',sound:'音效',soundHint:'点击提示音、里程碑琶音、抖动告警、结算提示',theme:'主题',themeHint:'淑女蓝（蓝/黄）/ 猛男粉（橙/粉）',histRec:'历史纪录',clearHint:'删除本机 PB 与全部历史，不可恢复',clear:'清除',resetCfg:'恢复默认设置',resetHint:'标尺 10G、音效开、淑女蓝主题、MiSans 字体、动画全开（语言保留）',reset:'恢复',on:'开',off:'关',cool:'淑女蓝',warm:'猛男粉',font:'字体',fontHint:'MiSans 内置；鸿蒙在线加载（需联网）',fontMisans:'MiSans',fontHarmony:'鸿蒙',fontSystem:'系统默认',
- rateDesc:'选你的网络线速作为比例尺。评级按分方向达成率取小（对称取瓶颈、非对称各算各的）的<b style="color:var(--fg)">达成率</b>打分：评分 = 100 + 50·log₁₀(达成率)，达成率 100%→100 分、50%→85 分、10%→50 分；抖动超标扣 6 分，稳定度低于 95 分扣 2 分、低于 85 分扣 4 分。S+ 门槛定在 91% 而非 100%——以太网协议开销下，1G 线速的实际吞吐上限约 94%，跑到 91% 已是贴线。',
+zh:{clearRec:'清除纪录',demo:'DEMO 模拟',previewCard:'预览结算卡',history:'历史散点',settings:'⚙ 设置',stability:'≋ 稳定度',share:'分享战报',copy:'复制文本',copied:'已复制 ✓',again:'再来一局',back:'← 返回',both:'双显',logAxis:'对数轴',linAxis:'线性轴',resetZoom:'重置缩放',previewData:'预览模拟数据',exportCsv:'导出 CSV',scatterHint:'拖拽缩放 · 点选查看 · 双击重置',tabRate:'评级标尺',tabGeneral:'通用',tabData:'数据',tabAbout:'关于',custom:'自定义',symMode:'对称 · 局域网',asymMode:'非对称 · 宽带',pairCustom:'自定义套餐',pairCustomHint:'下行 / 上行，单位 Mbps，例如 1000 / 100',pairAlert:'请输入下行与上行 Mbps（1 – 100000）',customScale:'自定义标尺',customScaleHint:'单位 Gbps，例如宽带套餐 0.3、局域网 40',apply:'应用',thRank:'评级',thRatio:'达成率',thBottleneck:'瓶颈速率',thScore:'评分',lang:'语言 / Language',langHint:'界面语言，立即生效',dur:'测试时长',dispAlgo:'速度显示',dispHint:'仅影响实时速率与实时评级，不影响结算',dispCum:'累计均值',dispWin:'窗口均值',dispEma:'指数平滑',dispRaw:'瞬时速率',transport:'传输协议',transportHint:'当前仅 TCP；UDP 为规划项',appProto:'应用协议',appProtoHint:'Fetch：下载更稳定 XHR：兼容性更好；WebTransport 为规划项',planned:'规划中',durHint:'下载与上传各测此时长（秒）',bgAnim:'背景动画',bgHint:'关闭可省电、减少干扰',bgStyle:'背景样式',bgStyleHint:'五种样式；速度与方向随测速变化',bgTunnel:'六边隧道',bgScope:'六流示波',bgRain:'数据雨',bgDiag:'斜切疾风',bgFractal:'雷霆闪电',fps:'动画帧率',fpsHint:'背景动画帧率；自适应跟随屏幕刷新率',fpsAuto:'自适应',toastAnim:'提示动画',toastHint:'刻度弹出、抖动告警条与闪屏、结算徽章动画',unit:'速率单位',unitHint:'比特 / 字节',sound:'音效',soundHint:'点击提示音、里程碑琶音、抖动告警、结算提示',theme:'主题',themeHint:'淑女蓝（蓝/黄）/ 猛男粉（橙/粉）',histRec:'历史纪录',clearHint:'删除本机 PB 与全部历史，不可恢复',clear:'清除',resetCfg:'恢复默认设置',resetHint:'标尺 10G、音效开、淑女蓝主题、MiSans 字体、动画全开（语言保留）',reset:'恢复',on:'开',off:'关',cool:'淑女蓝',warm:'猛男粉',font:'字体',fontHint:'MiSans 内置；鸿蒙在线加载（需联网）',fontMisans:'MiSans',fontHarmony:'鸿蒙',fontSystem:'系统默认',
+ rateDesc:'选你的网络线速作为比例尺。评级按分方向达成率取小（对称取瓶颈、非对称各算各的）的<b style="color:var(--fg)">达成率</b>打分：评分 = 100 + 50·log₁₀(达成率)，达成率 100%→100 分、50%→85 分、10%→50 分；抖动超标扣 6 分，稳定度按 1s 分箱计，低于 96 分扣 2 分、低于 69 分扣 4 分。S+ 门槛定在 91% 而非 100%——以太网协议开销下，1G 线速的实际吞吐上限约 94%，跑到 91% 已是贴线。',
  trend:'历史',runs:'局',runsSep:'· ',bottleneckMedian:'中位成绩',recent5:'近5局',scale:'标尺',points:'分',down:'下行',up:'上行',
  
  vScore:(sc,lab,ratio)=>`评分 ${sc} · 标尺 ${lab} 达成率 ${ratio}%`,
@@ -360,8 +364,8 @@ zh:{clearRec:'清除纪录',demo:'DEMO 模拟',previewCard:'预览结算卡',his
  shareTitle:'OPENSPEEDTEST-R 战报',dataCount:(n,has)=>`本机 ${n} 局 · PB ${has?'有':'无'}`,noExport:'暂无真实纪录可导出',customAlert:'请输入 0.01 – 1000 之间的 Gbps 数值',clearConfirm:'清除本机 PB 与历史纪录？',
  ratio:'达成率',
  copyHead:'| ▼ 下载 | ▲ 上传 | ◷ Ping | ~ Jitter | ≋ 稳定度 |'},
-en:{clearRec:'Clear records',demo:'DEMO',previewCard:'Preview card',history:'History',settings:'⚙ Settings',stability:'≋ Stability',share:'Share report',copy:'Copy text',copied:'Copied ✓',again:'Play again',back:'← Back',both:'Both',logAxis:'Log axis',linAxis:'Linear axis',resetZoom:'Reset zoom',previewData:'Preview sample data',exportCsv:'Export CSV',scatterHint:'Drag to zoom · Tap a point · Double-click resets',tabRate:'Rating scale',tabGeneral:'General',tabData:'Data',tabAbout:'About',custom:'Custom',symMode:'Symmetric · LAN',asymMode:'Asymmetric · Broadband',pairCustom:'Custom plan',pairCustomHint:'Download / Upload in Mbps, e.g. 1000 / 100',pairAlert:'Enter download and upload Mbps (1 – 100000)',customScale:'Custom scale',customScaleHint:'In Gbps, e.g. 0.3 for a broadband plan, 40 for LAN',apply:'Apply',thRank:'Rank',thRatio:'Ratio',thBottleneck:'Bottleneck',thScore:'Score',lang:'语言 / Language',langHint:'Interface language, applies immediately',dur:'Test duration',dispAlgo:'Speed display',dispHint:'Affects live speed and live rank only, not the result',dispCum:'Cumulative',dispWin:'Window',dispEma:'EMA',dispRaw:'Instant',transport:'Transport',transportHint:'TCP only for now; UDP is planned',appProto:'Application protocol',appProtoHint:'Fetch: streaming download, XHR upload; WebTransport planned',planned:'planned',durHint:'Seconds per direction (download and upload)',bgAnim:'Background animation',bgHint:'Turn off to save power',bgStyle:'Background style',bgStyleHint:'Five styles; speed and direction follow the test',bgTunnel:'Hex Tunnel',bgScope:'Stream Scope',bgRain:'Data Rain',bgDiag:'Diagonal Shear',bgFractal:'Lightning',fps:'Frame rate',fpsHint:'Background frame rate; Auto follows the display refresh rate',fpsAuto:'Auto',toastAnim:'Prompt animation',toastHint:'Scale popups, jitter banner/flash, result badge',unit:'Speed unit',unitHint:'Bits / Bytes',sound:'Sound',soundHint:'Click blip, milestone arpeggios, jitter alarm, result cue',theme:'Theme',themeHint:'Cool (cyan/yellow) / Warm (orange/pink)',histRec:'History records',clearHint:'Delete local PB and all history, irreversible',clear:'Clear',resetCfg:'Reset settings',resetHint:'Scale 10G, sound on, cool theme, MiSans font, animations on (language kept)',reset:'Reset',on:'On',off:'Off',cool:'Cool',warm:'Warm',font:'Font',fontHint:'MiSans bundled; HarmonyOS loads online',fontMisans:'MiSans',fontHarmony:'HarmonyOS',fontSystem:'System',
- rateDesc:'Pick your line rate as the scale. Scoring uses the smaller of the per-direction <b style="color:var(--fg)">attainment ratios</b> (symmetric: bottleneck; asymmetric: each direction against its own plan): score = 100 + 50·log₁₀(ratio), 100%→100, 50%→85, 10%→50; excess jitter −6, stability below 95 −2, below 85 −4. S+ sits at 91%, not 100% — Ethernet overhead caps real throughput near 94% of line rate, so 91% is already hugging the line.',
+en:{clearRec:'Clear records',demo:'DEMO',previewCard:'Preview card',history:'History',settings:'⚙ Settings',stability:'≋ Stability',share:'Share report',copy:'Copy text',copied:'Copied ✓',again:'Play again',back:'← Back',both:'Both',logAxis:'Log axis',linAxis:'Linear axis',resetZoom:'Reset zoom',previewData:'Preview sample data',exportCsv:'Export CSV',scatterHint:'Drag to zoom · Tap a point · Double-click resets',tabRate:'Rating scale',tabGeneral:'General',tabData:'Data',tabAbout:'About',custom:'Custom',symMode:'Symmetric · LAN',asymMode:'Asymmetric · Broadband',pairCustom:'Custom plan',pairCustomHint:'Download / Upload in Mbps, e.g. 1000 / 100',pairAlert:'Enter download and upload Mbps (1 – 100000)',customScale:'Custom scale',customScaleHint:'In Gbps, e.g. 0.3 for a broadband plan, 40 for LAN',apply:'Apply',thRank:'Rank',thRatio:'Ratio',thBottleneck:'Bottleneck',thScore:'Score',lang:'语言 / Language',langHint:'Interface language, applies immediately',dur:'Test duration',dispAlgo:'Speed display',dispHint:'Affects live speed and live rank only, not the result',dispCum:'Cumulative',dispWin:'Window',dispEma:'EMA',dispRaw:'Instant',transport:'Transport',transportHint:'TCP only for now; UDP is planned',appProto:'Application protocol',appProtoHint:'Fetch: steadier download, XHR: better compatibility; WebTransport planned',planned:'planned',durHint:'Seconds per direction (download and upload)',bgAnim:'Background animation',bgHint:'Turn off to save power',bgStyle:'Background style',bgStyleHint:'Five styles; speed and direction follow the test',bgTunnel:'Hex Tunnel',bgScope:'Stream Scope',bgRain:'Data Rain',bgDiag:'Diagonal Shear',bgFractal:'Lightning',fps:'Frame rate',fpsHint:'Background frame rate; Auto follows the display refresh rate',fpsAuto:'Auto',toastAnim:'Prompt animation',toastHint:'Scale popups, jitter banner/flash, result badge',unit:'Speed unit',unitHint:'Bits / Bytes',sound:'Sound',soundHint:'Click blip, milestone arpeggios, jitter alarm, result cue',theme:'Theme',themeHint:'Cool (cyan/yellow) / Warm (orange/pink)',histRec:'History records',clearHint:'Delete local PB and all history, irreversible',clear:'Clear',resetCfg:'Reset settings',resetHint:'Scale 10G, sound on, cool theme, MiSans font, animations on (language kept)',reset:'Reset',on:'On',off:'Off',cool:'Cool',warm:'Warm',font:'Font',fontHint:'MiSans bundled; HarmonyOS loads online',fontMisans:'MiSans',fontHarmony:'HarmonyOS',fontSystem:'System',
+ rateDesc:'Pick your line rate as the scale. Scoring uses the smaller of the per-direction <b style="color:var(--fg)">attainment ratios</b> (symmetric: bottleneck; asymmetric: each direction against its own plan): score = 100 + 50·log₁₀(ratio), 100%→100, 50%→85, 10%→50; excess jitter −6, stability from 1s bins, below 96 −2, below 69 −4. S+ sits at 91%, not 100% — Ethernet overhead caps real throughput near 94% of line rate, so 91% is already hugging the line.',
  trend:'HISTORY',runs:'runs',runsSep:' · ',bottleneckMedian:'bottleneck median',recent5:'last 5',scale:'Scale',points:'pts',down:'download',up:'upload',
  
  vScore:(sc,lab,ratio)=>`Score ${sc} · scale ${lab}, ratio ${ratio}%`,
@@ -391,10 +395,10 @@ const ratioOf=r=>Math.min(r.down/scales().d,r.up/scales().u);
 const TIER_DEF=[[.91,'S+','LEGENDARY','#fbbf24','98+'],[.76,'S','EPIC','#a78bfa','94+'],[.5,'A','RARE','#60a5fa','85+'],[.25,'B','UNCOMMON','#4ade80','70+'],[0,'C','COMMON','#9ca3af','<70']];
 const tiers=()=>TIER_DEF.map(([f,l,n,c,sc])=>({m:CFG.scale*f,f,l,n,c,sc}));
 const scoreRatio=(ratio,r)=>{let sc=100+50*Math.log10(Math.max(ratio,0.0001));
- if(r){if(r.jit>Math.max(2,r.ping*.5))sc-=6;if(r.cv>.15)sc-=4;else if(r.cv>.05)sc-=2}
+ if(r){if(r.jit>Math.max(2,r.ping*.5))sc-=6;if(r.cv>.25)sc-=4;else if(r.cv>.03)sc-=2}
  return Math.max(0,Math.min(100,Math.round(sc)))};
 const scoreOf=(b,r,sc)=>scoreRatio(Math.max(b,0.01)/(sc||CFG.scale),r);
-const stabScore=cv=>cv==null?null:Math.max(0,Math.min(100,Math.round(100-cv*100)));
+const stabScore=cv=>cv==null?null:Math.max(0,Math.min(100,Math.round(100*Math.exp(-1.5*cv))));
 const tierOfScore=sc=>tiers()[sc>=98?0:sc>=94?1:sc>=85?2:sc>=70?3:4];
 const serial=r=>{let h=5381;const str=[r.down,r.up,r.ping,r.at&&r.at.toISOString()].join('|');for(const ch of str)h=((h<<5)+h+ch.charCodeAt(0))>>>0;return h.toString(36).toUpperCase().padStart(6,'0').slice(-6)};
 const pbLoad=()=>{try{return JSON.parse(localStorage.getItem('ost-r-pb-v1'))}catch{return null}};
@@ -439,7 +443,7 @@ function streamDiag(r){const down=r.down<r.up,sh=down?r.dShares:r.uShares,arrow=
  return ''}
 const S={dir:1,mbps:0,v:0,st:Array(6).fill(0),sv:Array(6).fill(0),abort:false,col:'--dl'};
 
-/* ---------- 3D 隧道（Canvas 2D 透视，30fps，0.6x 分辨率） ---------- */
+/* ---------- 3D 隧道（Canvas 2D 透视，0.6x 分辨率，帧率由设置项控制） ---------- */
 const cv=$('#bg'),g=cv.getContext('2d');let K=.6;
 function fit(){K=Math.min(devicePixelRatio||1,2)*.6;cv.width=innerWidth*K;cv.height=innerHeight*K}
 addEventListener('resize',fit);fit();
@@ -592,11 +596,12 @@ function sim(target){let acc=0,walk=1,eventUntil=0,eventF=1;
   const rs=raw.reduce((a,b)=>a+b,0),st=raw.map(v=>base*v/rs);
   const m=st.reduce((a,b)=>a+b,0);acc+=m*dt/8*1e6;return{mbps:m,st}},
   stop(){},bytes:()=>acc}}
+const CV_BIN=1; /* 结算 CV：1s 分箱取均值；抖动告警窗口不变 */
 function sample(src,dur){return new Promise(res=>{const t0=performance.now(),warmup=Math.min(3,Math.max(1.5,dur*.25));/* 稳定期：预热数据不进统计/告警/里程碑 */let l=t0,sum=0,n=0,peak=0,sm=0,lw=0,hotSince=0,stable=false,ts=0;const hist=[],reach=new Set(),ch=[];let ev=0;S.ym=1;curve(ch,1);
- const vals=[],stSum=Array(6).fill(0);let stN=0,acc=0,ema=0;let hiUnit=false; /* 单位迟滞状态，每轮重置 */const win=[[0,0]]; /* 速度显示算法：cum累计均值/win窗口均值/ema指数平滑/raw瞬时速率 */const iv=setInterval(()=>{const now=performance.now(),dt=(now-l)/1e3,t=(now-t0)/1e3;l=now;
+ const bins=[],stSum=Array(6).fill(0);let stN=0,acc=0,ema=0;let hiUnit=false; /* 单位迟滞状态，每轮重置 */const win=[[0,0]]; /* 速度显示算法：cum累计均值/win窗口均值/ema指数平滑/raw瞬时速率 */const iv=setInterval(()=>{const now=performance.now(),dt=(now-l)/1e3,t=(now-t0)/1e3;l=now;
   const{mbps,st}=src.drv(dt,t);S.mbps=mbps;S.st=st;
-  if(!stable&&t>warmup){stable=true;ts=t-dt;sum=0;n=0;peak=0;vals.length=0;stSum.fill(0);acc=0;ema=mbps;win.length=0;win.push([t-dt,0]);hist.length=0;reach.clear();lw=0;hotSince=0}
-  if(stable){peak=Math.max(peak,mbps);sum+=mbps*dt;n+=dt;vals.push(mbps);st.forEach((v,i)=>stSum[i]+=v);stN++}
+  if(!stable&&t>warmup){stable=true;ts=t-dt;sum=0;n=0;peak=0;bins.length=0;stSum.fill(0);acc=0;ema=mbps;win.length=0;win.push([t-dt,0]);hist.length=0;reach.clear();lw=0;hotSince=0}
+  if(stable){peak=Math.max(peak,mbps);sum+=mbps*dt;n+=dt;const bi=Math.floor((t-ts)/CV_BIN),b=bins[bi]||(bins[bi]={s:0,n:0});b.s+=mbps;b.n++;st.forEach((v,i)=>stSum[i]+=v);stN++}
   acc+=mbps*dt;win.push([t,acc]);while(win.length>2&&win[1][0]<=t-1)win.shift();
   ema+=(mbps-ema)*(1-Math.exp(-dt/.6));
   const disp=CFG.dispMode=='win'?(acc-win[0][1])/Math.max(.01,t-win[0][0]):CFG.dispMode=='ema'?ema:CFG.dispMode=='raw'?mbps:acc/Math.max(.01,t-ts);sm=disp;if(stable)milestone(sm,reach);const _ls=scoreOf(sm,null,curScale());setText($('#liveRank'),stable?tierOfScore(_ls).l+' '+_ls:'');ev+=(mbps-ev)*.3;ch.push(ev);curve(ch,dur*10);if(stable){hist.push(mbps);if(hist.length>15)hist.shift()}else hist.length=0;
@@ -606,7 +611,7 @@ function sample(src,dur){return new Promise(res=>{const t0=performance.now(),war
   setText($('#num'),hiUnit?(_v/1000).toFixed(2):_v.toFixed(_v<10?2:1));
   setText($('#unit'),CFG.unit=='byte'?(hiUnit?'GB/s':'MB/s'):(hiUnit?'Gbps':'Mbps'));setText($('#p3'),stable?fs(peak):'-');$('#pb').style.transform=`scaleX(${Math.min(1,t/dur)})`;
   [...$('#st').children].forEach((e,i)=>e.style.transform=`scaleY(${Math.max(.07,S.sv[i])})`);
-  if(t>=dur||S.abort){clearInterval(iv);src.stop();const mu=vals.length?vals.reduce((a,b)=>a+b)/vals.length:0,sd=vals.length?Math.sqrt(vals.reduce((a,b)=>a+(b-mu)**2,0)/vals.length):0;const tot=stSum.reduce((a,b)=>a+b,0);res({avg:n?sum/n:mbps,peak,ch,cv:mu?sd/mu:0,shares:tot?stSum.map(v=>v/tot):Array(6).fill(1/6)})}},100)})}
+  if(t>=dur||S.abort){clearInterval(iv);src.stop();const bm=bins.filter(Boolean).map(b=>b.s/b.n),mu=bm.length?bm.reduce((a,b)=>a+b)/bm.length:0,sd=bm.length?Math.sqrt(bm.reduce((a,b)=>a+(b-mu)**2,0)/bm.length):0;const tot=stSum.reduce((a,b)=>a+b,0);res({avg:n?sum/n:mbps,peak,ch,cv:mu?sd/mu:0,shares:tot?stSum.map(v=>v/tot):Array(6).fill(1/6)})}},100)})}
 async function pingTest(demo){const p=[],warm=3;for(let i=0;i<10&&!S.abort;i++){const t=performance.now();
   if(demo)await sleep(120);else try{await fetch('/upload?n='+Math.random(),{cache:'no-store'})}catch{}
   p.push(demo?(Math.random()<.18?3+Math.random()*12:.3+Math.random()*.8):performance.now()-t);const q=p.slice(warm);$('#p1').textContent=(q.length?Math.min(...q):Math.min(...p)).toFixed(1)+' ms';
@@ -725,7 +730,7 @@ const SPEED_CLASSES=[1000,2500,5000,10000,20000,40000,50000,100000];
 const speedClass=b=>{let lab='<1';for(const c of SPEED_CLASSES)if(b>=c)lab=String(c/1000);
  return b<1000?'<1 Gbps':lab+' Gbps+'};
 function achv(r){const b=Math.min(r.down,r.up),a=[speedClass(Math.max(r.down,r.up))],lo=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
- if(ratioOf(r)>=.91)a.push('LINE RATE');if(lo&&r.ping<1)a.push('LOOPBACK');if(r.jit<.5)a.push('ZERO JITTER');if(r.up>=r.down*.8)a.push('FULL DUPLEX');if(r.cv!=null&&r.cv<.05)a.push('ROCK STEADY');else if(r.cv>.15)a.push('WILD RIDE');return a}
+ if(ratioOf(r)>=.91)a.push('LINE RATE');if(lo&&r.ping<1)a.push('LOOPBACK');if(r.jit<.5)a.push('ZERO JITTER');if(r.up>=r.down*.8)a.push('FULL DUPLEX');if(r.cv!=null&&r.cv<.03)a.push('ROCK STEADY');else if(r.cv>.25)a.push('WILD RIDE');return a}
 function verdict(r){return tr('vScore')(scoreRatio(ratioOf(r),r),scaleLab(),Math.round(ratioOf(r)*100))}
 let LAST;
 function showResult(r){r.at=new Date();LAST=r;S.dir=1;S.mbps=Math.min(r.down,r.up);const t=rank(r);show('result');document.body.style.setProperty('--c','var(--dl)');
@@ -736,34 +741,38 @@ function showResult(r){r.at=new Date();LAST=r;S.dir=1;S.mbps=Math.min(r.down,r.u
  $('#r1').textContent=fs(r.down);$('#r2').textContent=fs(r.up);$('#r3').textContent=r.ping.toFixed(1)+' ms';$('#r4').textContent=r.jit.toFixed(1)+' ms';
  [[r.dc,'#c1','--dl'],[r.uc,'#c2','--ul']].forEach(([h,id,v])=>{if(h)curve(h,h.length,$(id),Math.max(...h)*1.15,cs(v))});
  $('#ach').innerHTML=achv(r).map(a=>`<i>${a}</i>`).join('');$('#stamp').textContent=(r.demo?'DEMO · ':'')+fmtTime(r.at)+' · № '+serial(r);
- const pb=pbLoad(),bb=Math.min(r.down,r.up);let pbTxt='',isPB=false;
+ const pb=pbLoad(),bb=Math.max(r.down,r.up);let pbTxt='',isPB=false;
  if(r.demo)pbTxt=tr('demoNote');
  else if(!pb){pbSave({down:r.down,up:r.up,at:r.at.toISOString()});pbTxt=tr('firstRec');isPB=true}
- else{const pbB=Math.min(pb.down,pb.up);isPB=bb>pbB;
+ else{const pbB=Math.max(pb.down,pb.up);isPB=bb>pbB;
   if(r.down>pb.down||r.up>pb.up)pbSave({down:Math.max(pb.down,r.down),up:Math.max(pb.up,r.up),at:r.at.toISOString()});
   pbTxt=isPB?tr('pbGap')(((bb/pbB-1)*100).toFixed(1)):`PB ${fs(pbB)} · ${tr('pbOf')(Math.round(bb/pbB*100))}`}
  r.isPB=isPB;$('#pbLine').textContent=(isPB?'🏆 ':'')+pbTxt;$('#pbRibbon').classList.toggle('on',isPB);pbLobby();
  const b=$('#badge');b.style.animation='none';b.offsetWidth;b.style.animation=''}
-function save(){const r=LAST,t=rank(r),c=document.createElement('canvas');c.width=720;c.height=1280;const x=c.getContext('2d');
+async function save(){const r=LAST,t=rank(r);
+ if(document.fonts&&document.fonts.ready){try{await document.fonts.ready}catch{}}
+ const c=document.createElement('canvas');c.width=720;c.height=1280;const x=c.getContext('2d'),FF=getComputedStyle(document.body).getPropertyValue('--font-stack').trim()||'monospace';
  x.fillStyle=cs('--bg');x.fillRect(0,0,720,1280);x.strokeStyle=t.c;x.lineWidth=6;x.strokeRect(30,30,660,1220);x.textAlign='center';
- x.fillStyle=cs('--mut');x.font='28px monospace';x.fillText('OPENSPEEDTEST-R · ARENA RESULT',360,100);
- x.fillStyle=t.c;x.font='bold 42px monospace';x.fillText('RANK',360,200);
+ x.fillStyle=cs('--mut');x.font='28px '+FF;x.fillText('OPENSPEEDTEST-R · ARENA RESULT',360,100);
+ x.fillStyle=t.c;x.font='bold 42px '+FF;x.fillText('RANK',360,200);
  const rg=x.createRadialGradient(360,300,10,360,380,150);rg.addColorStop(0,'#fff');rg.addColorStop(.55,t.c);rg.addColorStop(1,t.c);
- x.save();x.shadowColor=t.c;x.shadowBlur=32;x.fillStyle=rg;x.font='bold 190px monospace';x.fillText(t.l,360,390);x.restore();
- x.fillStyle=t.c;x.font='bold 40px monospace';x.fillText(t.n,360,465);
- x.fillStyle=cs('--fg');x.font='26px monospace';x.fillText(verdict(r),360,520);
+ x.save();x.shadowColor=t.c;x.shadowBlur=32;x.fillStyle=rg;x.font='bold 190px '+FF;x.fillText(t.l,360,390);x.restore();
+ x.fillStyle=t.c;x.font='bold 40px '+FF;x.fillText(t.n,360,465);
+ x.fillStyle=cs('--fg');x.font='26px '+FF;x.fillText(verdict(r),360,520);
  x.strokeStyle='#ffffff1f';x.lineWidth=2;x.beginPath();x.moveTo(90,570);x.lineTo(630,570);x.stroke();
- x.fillStyle=cs('--fg');x.font='bold 42px monospace';[['▼ DOWN',fs(r.down)],['▲ UP',fs(r.up)]].forEach(([a,b],i)=>{const y=[625,775][i];x.textAlign='left';x.fillText(a,90,y);x.textAlign='right';x.fillText(b,630,y)});
+ x.fillStyle=cs('--fg');x.font='bold 42px '+FF;[['▼ DOWN',fs(r.down)],['▲ UP',fs(r.up)]].forEach(([a,b],i)=>{const y=[625,775][i];x.textAlign='left';x.fillText(a,90,y);x.textAlign='right';x.fillText(b,630,y)});
  [[r.dc,'--dl',635],[r.uc,'--ul',785]].forEach(([h,v,y])=>{if(!h)return;const tmp=document.createElement('canvas');tmp.width=540;tmp.height=80;curve(h,h.length,tmp,Math.max(...h)*1.15,cs(v));x.drawImage(tmp,90,y)});
- x.font='bold 38px monospace';[['◷ PING',r.ping.toFixed(1)+' ms'],['~ JITTER',r.jit.toFixed(1)+' ms'],['≋ STABILITY',r.cv==null?'-':stabScore(r.cv)+' / 100']].forEach(([a,b],i)=>{const y=[920,970,1020][i];x.textAlign='left';x.fillText(a,90,y);x.textAlign='right';x.fillText(b,630,y)});
- x.textAlign='center';x.fillStyle=cs('--mut');x.font='24px monospace';x.fillText(streamDiag(r),360,1065);
- const ach=achv(r);x.fillStyle=t.c;x.font='22px monospace';[ach.slice(0,3).join('  '),ach.slice(3).join('  ')].filter(Boolean).forEach((s,i)=>x.fillText(s,360,1095+i*28));
- x.fillStyle=cs('--mut');x.font='24px monospace';x.fillText((r.demo?'DEMO · ':'')+fmtTime(r.at||new Date())+' · № '+serial(r),360,1170);
- if(r.demo){x.save();x.translate(360,600);x.rotate(-.42);x.globalAlpha=.12;x.fillStyle='#fff';x.font='900 170px monospace';x.fillText('DEMO',0,0);x.restore()}
- if(r.isPB){x.save();x.translate(600,120);x.rotate(.6);x.fillStyle=t.c;x.fillRect(-140,-26,280,52);x.fillStyle='#000';x.font='900 30px monospace';x.fillText('🏆 NEW PB',0,10);x.restore()}
- c.toBlob(async b=>{const name='speedtest-'+fileTime(r.at||new Date())+'.png',f=new File([b],name,{type:'image/png'});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:tr('shareTitle')});return}catch(e){if(e.name=='AbortError')return}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()})}
+ x.font='bold 38px '+FF;[['◷ PING',r.ping.toFixed(1)+' ms'],['~ JITTER',r.jit.toFixed(1)+' ms'],['≋ STABILITY',r.cv==null?'-':stabScore(r.cv)+' / 100']].forEach(([a,b],i)=>{const y=[920,970,1020][i];x.textAlign='left';x.fillText(a,90,y);x.textAlign='right';x.fillText(b,630,y)});
+ x.textAlign='center';x.fillStyle=cs('--mut');x.font='24px '+FF;x.fillText(streamDiag(r),360,1065);
+ const ach=achv(r);x.fillStyle=t.c;x.font='22px '+FF;[ach.slice(0,3).join('  '),ach.slice(3).join('  ')].filter(Boolean).forEach((s,i)=>x.fillText(s,360,1095+i*28));
+ x.fillStyle=cs('--mut');x.font='24px '+FF;x.fillText((r.demo?'DEMO · ':'')+fmtTime(r.at||new Date())+' · № '+serial(r),360,1170);
+ if(r.demo){x.save();x.translate(360,600);x.rotate(-.42);x.globalAlpha=.12;x.fillStyle='#fff';x.font='900 170px '+FF;x.fillText('DEMO',0,0);x.restore()}
+ if(r.isPB){x.save();x.translate(600,120);x.rotate(.6);x.fillStyle=t.c;x.fillRect(-140,-26,280,52);x.fillStyle='#000';x.font='900 30px '+FF;x.fillText('🏆 NEW PB',0,10);x.restore()}
+ c.toBlob(b=>{if(!b)return;const name='speedtest-'+fileTime(r.at||new Date())+'.png',f=new File([b],name,{type:'image/png'});
+  const dl=()=>{const url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},4000)};
+  const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>0&&matchMedia('(pointer: coarse)').matches);
+  if(mobile&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:tr('shareTitle')}).catch(e=>{if(e.name!=='AbortError')dl()});return}
+  dl()})}
 
 /* ---------- 事件 ---------- */
 async function perm(){try{if(DeviceOrientationEvent?.requestPermission)await DeviceOrientationEvent.requestPermission()}catch{}}
