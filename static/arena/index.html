@@ -320,6 +320,10 @@ body.noToastAnim .badge{animation:none}
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-transport="tcp">TCP</button><button class="switch" data-transport="udp" disabled>UDP · <span data-i18n="planned">规划中</span></button></div></div>
    <div class="setRow"><div><span data-i18n="appProto">应用协议</span><small data-i18n="appProtoHint">Fetch：下载更稳定 XHR：兼容性更好；WebTransport 为规划项</small></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-appproto="xhr">XHR</button><button class="switch" data-appproto="fetch">Fetch</button><button class="switch" data-appproto="webtransport" disabled>WebTransport · <span data-i18n="planned">规划中</span></button></div></div>
+   <div class="setRow"><div><span data-i18n="upCache">上传缓冲（单流）</span><small data-i18n="upCacheHint">每路上传 Blob 大小；越大请求数越少、内存越高</small></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-upcache="8">8 MB</button><button class="switch" data-upcache="32">32 MB</button><button class="switch" data-upcache="64">64 MB</button></div></div>
+   <div class="setRow"><div><span data-i18n="downCache">下载缓冲（单流）</span><small data-i18n="downCacheHint">每路下载缓冲上限，到达即断流重连；Fetch 协议下不生效</small></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="switch" data-downcache="64">64 MB</button><button class="switch" data-downcache="128">128 MB</button><button class="switch" data-downcache="256">256 MB</button></div></div>
   </div>
   <div class="tabPage" id="tabData">
    <div class="setRow"><div><span data-i18n="histRec">历史纪录</span><small id="dataCount">-</small></div><button class="switch" id="setCsv" data-i18n="exportCsv">导出 CSV</button></div>
@@ -351,9 +355,11 @@ const fs=m=>fmt(m).join(' ');
 const pad=n=>String(n).padStart(2,'0');
 const fmtTime=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 const fileTime=d=>fmtTime(d).replace(/[-: ]/g,'').replace(/(\d{8})(\d{6})/,'$1-$2');
-const CFG_DEF={scale:10000,sound:true,theme:'cool',font:'misans',unit:'bit',lang:'zh',bg:true,animToast:true,dur:15,bgStyle:'tunnel',fps:60,scaleCustom:false,scaleCustomLast:1,scaleMode:'sym',scaleDown:1000,scaleUp:100,scaleDownLast:1000,scaleUpLast:100,scalePairCustom:false,histMode:'down',histLog:true,dispMode:'cum',transport:'tcp',appProto:'xhr',v:5};
+/* iOS（Chrome/Safari 均为 WebKit）单标签页内存上限远低于桌面，默认用低缓冲档 */
+const IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const CFG_DEF={scale:10000,sound:true,theme:'cool',font:'misans',unit:'bit',lang:'zh',bg:true,animToast:true,dur:15,bgStyle:'tunnel',fps:60,scaleCustom:false,scaleCustomLast:1,scaleMode:'sym',scaleDown:1000,scaleUp:100,scaleDownLast:1000,scaleUpLast:100,scalePairCustom:false,histMode:'down',histLog:true,dispMode:'cum',transport:'tcp',appProto:'fetch',upCache:IS_IOS?8:64,downCache:IS_IOS?64:256,v:7};
 const L={
-zh:{clearRec:'清除纪录',demo:'DEMO 模拟',previewCard:'预览结算卡',history:'历史散点',settings:'⚙ 设置',stability:'≋ 稳定度',share:'分享战报',copy:'复制文本',copied:'已复制 ✓',again:'再来一局',back:'← 返回',both:'双显',logAxis:'对数轴',linAxis:'线性轴',resetZoom:'重置缩放',previewData:'预览模拟数据',exportCsv:'导出 CSV',scatterHint:'拖拽缩放 · 点选查看 · 双击重置',tabRate:'评级标尺',tabGeneral:'通用',tabData:'数据',tabAbout:'关于',custom:'自定义',symMode:'对称 · 局域网',asymMode:'非对称 · 宽带',pairCustom:'自定义套餐',pairCustomHint:'下行 / 上行，单位 Mbps，例如 1000 / 100',pairAlert:'请输入下行与上行 Mbps（1 – 100000）',customScale:'自定义标尺',customScaleHint:'单位 Gbps，例如宽带套餐 0.3、局域网 40',apply:'应用',thRank:'评级',thRatio:'达成率',thBottleneck:'瓶颈速率',thScore:'评分',lang:'语言 / Language',langHint:'界面语言，立即生效',dur:'测试时长',dispAlgo:'速度显示',dispHint:'仅影响实时速率与实时评级，不影响结算',dispCum:'累计均值',dispWin:'窗口均值',dispEma:'指数平滑',dispRaw:'瞬时速率',transport:'传输协议',transportHint:'当前仅 TCP；UDP 为规划项',appProto:'应用协议',appProtoHint:'Fetch：下载更稳定 XHR：兼容性更好；WebTransport 为规划项',planned:'规划中',durHint:'下载与上传各测此时长（秒）',bgAnim:'背景动画',bgHint:'关闭可省电、减少干扰',bgStyle:'背景样式',bgStyleHint:'五种样式；速度与方向随测速变化',bgTunnel:'六边隧道',bgScope:'六流示波',bgRain:'数据雨',bgDiag:'斜切疾风',bgFractal:'雷霆闪电',fps:'动画帧率',fpsHint:'背景动画帧率；自适应跟随屏幕刷新率',fpsAuto:'自适应',toastAnim:'提示动画',toastHint:'刻度弹出、抖动告警条与闪屏、结算徽章动画',unit:'速率单位',unitHint:'比特 / 字节',sound:'音效',soundHint:'点击提示音、里程碑琶音、抖动告警、结算提示',theme:'主题',themeHint:'淑女蓝（蓝/黄）/ 猛男粉（橙/粉）',histRec:'历史纪录',clearHint:'删除本机 PB 与全部历史，不可恢复',clear:'清除',resetCfg:'恢复默认设置',resetHint:'标尺 10G、音效开、淑女蓝主题、MiSans 字体、动画全开（语言保留）',reset:'恢复',on:'开',off:'关',cool:'淑女蓝',warm:'猛男粉',font:'字体',fontHint:'MiSans 内置；鸿蒙在线加载（需联网）',fontMisans:'MiSans',fontHarmony:'鸿蒙',fontSystem:'系统默认',
+zh:{clearRec:'清除纪录',demo:'DEMO 模拟',previewCard:'预览结算卡',history:'历史散点',settings:'⚙ 设置',stability:'≋ 稳定度',share:'分享战报',copy:'复制文本',copied:'已复制 ✓',again:'再来一局',back:'← 返回',both:'双显',logAxis:'对数轴',linAxis:'线性轴',resetZoom:'重置缩放',previewData:'预览模拟数据',exportCsv:'导出 CSV',scatterHint:'拖拽缩放 · 点选查看 · 双击重置',tabRate:'评级标尺',tabGeneral:'通用',tabData:'数据',tabAbout:'关于',custom:'自定义',symMode:'对称 · 局域网',asymMode:'非对称 · 宽带',pairCustom:'自定义套餐',pairCustomHint:'下行 / 上行，单位 Mbps，例如 1000 / 100',pairAlert:'请输入下行与上行 Mbps（1 – 100000）',customScale:'自定义标尺',customScaleHint:'单位 Gbps，例如宽带套餐 0.3、局域网 40',apply:'应用',thRank:'评级',thRatio:'达成率',thBottleneck:'瓶颈速率',thScore:'评分',lang:'语言 / Language',langHint:'界面语言，立即生效',dur:'测试时长',dispAlgo:'速度显示',dispHint:'仅影响实时速率与实时评级，不影响结算',dispCum:'累计均值',dispWin:'窗口均值',dispEma:'指数平滑',dispRaw:'瞬时速率',transport:'传输协议',transportHint:'当前仅 TCP；UDP 为规划项',appProto:'应用协议',appProtoHint:'Fetch：下载更稳定 XHR：兼容性更好；WebTransport 为规划项',upCache:'上传缓冲（单流）',upCacheHint:'每路上传 Blob 大小；越大请求数越少、内存越高',downCache:'下载缓冲（单流）',downCacheHint:'每路下载缓冲上限，到达即断流重连；Fetch 协议下不生效',planned:'规划中',durHint:'下载与上传各测此时长（秒）',bgAnim:'背景动画',bgHint:'关闭可省电、减少干扰',bgStyle:'背景样式',bgStyleHint:'五种样式；速度与方向随测速变化',bgTunnel:'六边隧道',bgScope:'六流示波',bgRain:'数据雨',bgDiag:'斜切疾风',bgFractal:'雷霆闪电',fps:'动画帧率',fpsHint:'背景动画帧率；自适应跟随屏幕刷新率',fpsAuto:'自适应',toastAnim:'提示动画',toastHint:'刻度弹出、抖动告警条与闪屏、结算徽章动画',unit:'速率单位',unitHint:'比特 / 字节',sound:'音效',soundHint:'点击提示音、里程碑琶音、抖动告警、结算提示',theme:'主题',themeHint:'淑女蓝（蓝/黄）/ 猛男粉（橙/粉）',histRec:'历史纪录',clearHint:'删除本机 PB 与全部历史，不可恢复',clear:'清除',resetCfg:'恢复默认设置',resetHint:'标尺 10G、音效开、淑女蓝主题、MiSans 字体、动画全开（语言保留）',reset:'恢复',on:'开',off:'关',cool:'淑女蓝',warm:'猛男粉',font:'字体',fontHint:'MiSans 内置；鸿蒙在线加载（需联网）',fontMisans:'MiSans',fontHarmony:'鸿蒙',fontSystem:'系统默认',
  rateDesc:'选你的网络线速作为比例尺。评级按分方向达成率取小（对称取瓶颈、非对称各算各的）的<b style="color:var(--fg)">达成率</b>打分：评分 = 100 + 50·log₁₀(达成率)，达成率 100%→100 分、50%→85 分、10%→50 分；抖动超标扣 6 分，稳定度按 1s 分箱计，低于 96 分扣 2 分、低于 69 分扣 4 分。S+ 门槛定在 91% 而非 100%——以太网协议开销下，1G 线速的实际吞吐上限约 94%，跑到 91% 已是贴线。',
  trend:'历史',runs:'局',runsSep:'· ',bottleneckMedian:'中位成绩',recent5:'近5局',scale:'标尺',points:'分',down:'下行',up:'上行',
  
@@ -364,7 +370,7 @@ zh:{clearRec:'清除纪录',demo:'DEMO 模拟',previewCard:'预览结算卡',his
  shareTitle:'OPENSPEEDTEST-R 战报',dataCount:(n,has)=>`本机 ${n} 局 · PB ${has?'有':'无'}`,noExport:'暂无真实纪录可导出',customAlert:'请输入 0.01 – 1000 之间的 Gbps 数值',clearConfirm:'清除本机 PB 与历史纪录？',
  ratio:'达成率',
  copyHead:'| ▼ 下载 | ▲ 上传 | ◷ Ping | ~ Jitter | ≋ 稳定度 |'},
-en:{clearRec:'Clear records',demo:'DEMO',previewCard:'Preview card',history:'History',settings:'⚙ Settings',stability:'≋ Stability',share:'Share report',copy:'Copy text',copied:'Copied ✓',again:'Play again',back:'← Back',both:'Both',logAxis:'Log axis',linAxis:'Linear axis',resetZoom:'Reset zoom',previewData:'Preview sample data',exportCsv:'Export CSV',scatterHint:'Drag to zoom · Tap a point · Double-click resets',tabRate:'Rating scale',tabGeneral:'General',tabData:'Data',tabAbout:'About',custom:'Custom',symMode:'Symmetric · LAN',asymMode:'Asymmetric · Broadband',pairCustom:'Custom plan',pairCustomHint:'Download / Upload in Mbps, e.g. 1000 / 100',pairAlert:'Enter download and upload Mbps (1 – 100000)',customScale:'Custom scale',customScaleHint:'In Gbps, e.g. 0.3 for a broadband plan, 40 for LAN',apply:'Apply',thRank:'Rank',thRatio:'Ratio',thBottleneck:'Bottleneck',thScore:'Score',lang:'语言 / Language',langHint:'Interface language, applies immediately',dur:'Test duration',dispAlgo:'Speed display',dispHint:'Affects live speed and live rank only, not the result',dispCum:'Cumulative',dispWin:'Window',dispEma:'EMA',dispRaw:'Instant',transport:'Transport',transportHint:'TCP only for now; UDP is planned',appProto:'Application protocol',appProtoHint:'Fetch: steadier download, XHR: better compatibility; WebTransport planned',planned:'planned',durHint:'Seconds per direction (download and upload)',bgAnim:'Background animation',bgHint:'Turn off to save power',bgStyle:'Background style',bgStyleHint:'Five styles; speed and direction follow the test',bgTunnel:'Hex Tunnel',bgScope:'Stream Scope',bgRain:'Data Rain',bgDiag:'Diagonal Shear',bgFractal:'Lightning',fps:'Frame rate',fpsHint:'Background frame rate; Auto follows the display refresh rate',fpsAuto:'Auto',toastAnim:'Prompt animation',toastHint:'Scale popups, jitter banner/flash, result badge',unit:'Speed unit',unitHint:'Bits / Bytes',sound:'Sound',soundHint:'Click blip, milestone arpeggios, jitter alarm, result cue',theme:'Theme',themeHint:'Cool (cyan/yellow) / Warm (orange/pink)',histRec:'History records',clearHint:'Delete local PB and all history, irreversible',clear:'Clear',resetCfg:'Reset settings',resetHint:'Scale 10G, sound on, cool theme, MiSans font, animations on (language kept)',reset:'Reset',on:'On',off:'Off',cool:'Cool',warm:'Warm',font:'Font',fontHint:'MiSans bundled; HarmonyOS loads online',fontMisans:'MiSans',fontHarmony:'HarmonyOS',fontSystem:'System',
+en:{clearRec:'Clear records',demo:'DEMO',previewCard:'Preview card',history:'History',settings:'⚙ Settings',stability:'≋ Stability',share:'Share report',copy:'Copy text',copied:'Copied ✓',again:'Play again',back:'← Back',both:'Both',logAxis:'Log axis',linAxis:'Linear axis',resetZoom:'Reset zoom',previewData:'Preview sample data',exportCsv:'Export CSV',scatterHint:'Drag to zoom · Tap a point · Double-click resets',tabRate:'Rating scale',tabGeneral:'General',tabData:'Data',tabAbout:'About',custom:'Custom',symMode:'Symmetric · LAN',asymMode:'Asymmetric · Broadband',pairCustom:'Custom plan',pairCustomHint:'Download / Upload in Mbps, e.g. 1000 / 100',pairAlert:'Enter download and upload Mbps (1 – 100000)',customScale:'Custom scale',customScaleHint:'In Gbps, e.g. 0.3 for a broadband plan, 40 for LAN',apply:'Apply',thRank:'Rank',thRatio:'Ratio',thBottleneck:'Bottleneck',thScore:'Score',lang:'语言 / Language',langHint:'Interface language, applies immediately',dur:'Test duration',dispAlgo:'Speed display',dispHint:'Affects live speed and live rank only, not the result',dispCum:'Cumulative',dispWin:'Window',dispEma:'EMA',dispRaw:'Instant',transport:'Transport',transportHint:'TCP only for now; UDP is planned',appProto:'Application protocol',appProtoHint:'Fetch: steadier download, XHR: better compatibility; WebTransport planned',upCache:'Upload buffer (per stream)',upCacheHint:'Upload Blob size per stream; larger means fewer requests but more memory',downCache:'Download buffer (per stream)',downCacheHint:'Download buffer cap per stream, reconnects on reaching it; ignored with Fetch',planned:'planned',durHint:'Seconds per direction (download and upload)',bgAnim:'Background animation',bgHint:'Turn off to save power',bgStyle:'Background style',bgStyleHint:'Five styles; speed and direction follow the test',bgTunnel:'Hex Tunnel',bgScope:'Stream Scope',bgRain:'Data Rain',bgDiag:'Diagonal Shear',bgFractal:'Lightning',fps:'Frame rate',fpsHint:'Background frame rate; Auto follows the display refresh rate',fpsAuto:'Auto',toastAnim:'Prompt animation',toastHint:'Scale popups, jitter banner/flash, result badge',unit:'Speed unit',unitHint:'Bits / Bytes',sound:'Sound',soundHint:'Click blip, milestone arpeggios, jitter alarm, result cue',theme:'Theme',themeHint:'Cool (cyan/yellow) / Warm (orange/pink)',histRec:'History records',clearHint:'Delete local PB and all history, irreversible',clear:'Clear',resetCfg:'Reset settings',resetHint:'Scale 10G, sound on, cool theme, MiSans font, animations on (language kept)',reset:'Reset',on:'On',off:'Off',cool:'Cool',warm:'Warm',font:'Font',fontHint:'MiSans bundled; HarmonyOS loads online',fontMisans:'MiSans',fontHarmony:'HarmonyOS',fontSystem:'System',
  rateDesc:'Pick your line rate as the scale. Scoring uses the smaller of the per-direction <b style="color:var(--fg)">attainment ratios</b> (symmetric: bottleneck; asymmetric: each direction against its own plan): score = 100 + 50·log₁₀(ratio), 100%→100, 50%→85, 10%→50; excess jitter −6, stability from 1s bins, below 96 −2, below 69 −4. S+ sits at 91%, not 100% — Ethernet overhead caps real throughput near 94% of line rate, so 91% is already hugging the line.',
  trend:'HISTORY',runs:'runs',runsSep:' · ',bottleneckMedian:'bottleneck median',recent5:'last 5',scale:'Scale',points:'pts',down:'download',up:'upload',
  
@@ -381,11 +387,14 @@ let CFG={...CFG_DEF},CFG_STORED={};try{CFG_STORED=JSON.parse(localStorage.getIte
 
 const cfgSave=()=>{try{localStorage.setItem('ost-r-cfg-v1',JSON.stringify(CFG))}catch{}};
 if(CFG.bgStyle=='stars')CFG.bgStyle='scope';scaleCustomMode=!!CFG.scaleCustom;
-if(CFG_STORED.v!==5){
+const UP_CACHE_OPTS=[8,32,64],DOWN_CACHE_OPTS=[64,128,256];
+if(CFG_STORED.v!==7){
  if(!CFG.font||CFG.font==='pingfang')CFG.font='misans';
  if(CFG.scaleCustom)CFG.scaleCustomLast=CFG.scale;
  if(CFG.scalePairCustom){CFG.scaleDownLast=CFG.scaleDown;CFG.scaleUpLast=CFG.scaleUp}
- CFG.v=5;cfgSave()
+ if(!UP_CACHE_OPTS.includes(CFG.upCache))CFG.upCache=IS_IOS?8:64;
+ if(!DOWN_CACHE_OPTS.includes(CFG.downCache))CFG.downCache=IS_IOS?64:256;
+ CFG.v=7;cfgSave()
 }
 const labOf=v=>v>=1000?(v/1000)+'G':v+'M';
 const scales=()=>CFG.scaleMode=='asym'?{d:CFG.scaleDown,u:CFG.scaleUp}:{d:CFG.scale,u:CFG.scale};
@@ -556,13 +565,19 @@ requestAnimationFrame(frame);
    接口约定：每个驱动提供 open(down) -> Stream，Stream = { total():累计字节, abort() }
    Stream 自行循环重连直到 abort；上层 net() 只负责 6 流聚合与速率换算。
    扩展新协议（WebTransport 等）只需在 DRIVERS 注册一个 open 实现。 */
-const UP_BLOB=new Blob([new ArrayBuffer(64<<20)]);
+/* 上传单流 Blob：按 CFG.upCache 生成，配置变更时重建并复用 */
+let UP_BLOB=null,UP_BLOB_MB=0;
+function upBlob(){const mb=CFG.upCache||8;
+ if(!UP_BLOB||UP_BLOB_MB!==mb){UP_BLOB=new Blob([new ArrayBuffer(mb<<20)]);UP_BLOB_MB=mb}
+ return UP_BLOB}
 function xhrStream(down){let total=0,on=true,x=null;
- const go=()=>{if(!on)return;x=new XMLHttpRequest();let l=0;
-  const pr=e=>{total+=e.loaded-l;l=e.loaded};
-  if(down){x.open('GET','/downloading?n='+Math.random());x.responseType='arraybuffer';x.onprogress=pr}
-  else{x.open('POST','/upload?n='+Math.random());x.upload.onprogress=pr}
-  x.onload=go;x.onerror=()=>setTimeout(go,300);x.send(down?null:UP_BLOB)};
+ const lim=down?(CFG.downCache||256)<<20:0; // 下载单流缓冲上限：到达即断流重连，避免整块堆内存
+ const go=()=>{if(!on)return;const cur=new XMLHttpRequest();x=cur;let l=0,cut=false;
+  const pr=e=>{total+=e.loaded-l;l=e.loaded;
+   if(lim&&e.loaded>=lim&&!cut){cut=true;try{cur.abort()}catch{};setTimeout(go,0)}};
+  if(down){cur.open('GET','/downloading?n='+Math.random());cur.responseType='arraybuffer';cur.onprogress=pr}
+  else{cur.open('POST','/upload?n='+Math.random());cur.upload.onprogress=pr}
+  cur.onload=go;cur.onerror=()=>{if(on&&!cut)setTimeout(go,300)};cur.send(down?null:upBlob())};
  go();return{total:()=>total,abort:()=>{on=false;x&&x.abort()}}}
 function fetchDownStream(){let total=0,on=true,ctl=null;
  (async()=>{while(on){ctl=new AbortController();
@@ -571,6 +586,8 @@ function fetchDownStream(){let total=0,on=true,ctl=null;
    for(;;){const{done,value}=await rd.read();if(done)break;total+=value.byteLength}}
   catch(e){if(on)await sleep(300)}}})();
  return{total:()=>total,abort:()=>{on=false;ctl&&ctl.abort()}}}
+/* XHR 下载的缓冲上限由 CFG.downCache 控制（到达即断流重连），默认值按浏览器：
+   iOS 64MB（6 路峰值约 384MB，远离 jetsam 线）、桌面 256MB（维持原吞吐）。 */
 const DRIVERS={
  xhr:{open:down=>xhrStream(down)},
  /* Fetch：下载流式逐块计数；上传流式请求体仅 Chromium 支持，暂回退 XHR */
@@ -800,6 +817,8 @@ function applyCfg(){soundOn=CFG.sound;document.body.dataset.theme=CFG.theme;
  document.querySelectorAll('[data-i18n-html]').forEach(e=>e.innerHTML=tr(e.dataset.i18nHtml));
  document.querySelectorAll('[data-transport]').forEach(b=>b.classList.toggle('on',b.dataset.transport==CFG.transport));
  document.querySelectorAll('[data-appproto]').forEach(b=>b.classList.toggle('on',b.dataset.appproto==CFG.appProto));
+ document.querySelectorAll('[data-upcache]').forEach(b=>b.classList.toggle('on',+b.dataset.upcache==CFG.upCache));
+ document.querySelectorAll('[data-downcache]').forEach(b=>b.classList.toggle('on',+b.dataset.downcache==CFG.downCache));
  document.querySelectorAll('[data-fps]').forEach(b=>b.classList.toggle('on',b.dataset.fps==String(CFG.fps)));
  document.querySelectorAll('[data-bgstyle]').forEach(b=>b.classList.toggle('on',b.dataset.bgstyle==CFG.bgStyle));
  document.querySelectorAll('[data-dur]').forEach(b=>b.classList.toggle('on',+b.dataset.dur==CFG.dur));
@@ -891,6 +910,8 @@ document.querySelectorAll('[data-appproto]:not([disabled])').forEach(b=>b.onclic
 document.querySelectorAll('[data-fps]').forEach(b=>b.onclick=()=>{CFG.fps=b.dataset.fps=='auto'?'auto':+b.dataset.fps;cfgSave();applyCfg()});
 document.querySelectorAll('[data-bgstyle]').forEach(b=>b.onclick=()=>{CFG.bgStyle=b.dataset.bgstyle;cfgSave();applyCfg()});
 document.querySelectorAll('[data-dur]').forEach(b=>b.onclick=()=>{CFG.dur=+b.dataset.dur;cfgSave();applyCfg()});
+document.querySelectorAll('[data-upcache]').forEach(b=>b.onclick=()=>{CFG.upCache=+b.dataset.upcache;cfgSave();applyCfg()});
+document.querySelectorAll('[data-downcache]').forEach(b=>b.onclick=()=>{CFG.downCache=+b.dataset.downcache;cfgSave();applyCfg()});
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{CFG.lang=b.dataset.lang;cfgSave();applyCfg();
  if($('#history').classList.contains('on')){drawScatter();renderTable()}});
 $('#setBg').onclick=()=>{CFG.bg=!CFG.bg;cfgSave();applyCfg()};
